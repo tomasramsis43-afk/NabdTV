@@ -9,6 +9,9 @@ object M3uParser {
     internal const val MAX_CHANNELS = 100_000
     internal const val MAX_FILE_BYTES = 128L * 1024L * 1024L
     internal const val MAX_TOTAL_CHARS = 128L * 1024L * 1024L
+    internal const val MAX_URL_CHARS = 8 * 1024
+    private const val MAX_ATTRIBUTES = 128
+    private const val MAX_ATTRIBUTE_VALUE_CHARS = 4_096
     private val oversizedLine = " ".repeat(MAX_LINE_CHARS + 1)
 
     fun epgFromHeader(text: String): String? =
@@ -86,20 +89,26 @@ object M3uParser {
             val line = raw.trim()
             when {
                 line.startsWith("#EXTINF") -> {
-                    val a = attr.findAll(line).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
-                    logo = a["tvg-logo"]?.takeIf { it.isNotBlank() }
-                    tvgId = a["tvg-id"]?.takeIf { it.isNotBlank() }
-                    group = a["group-title"]?.takeIf { it.isNotBlank() } ?: "Other"
+                    val a = LinkedHashMap<String, String>(16)
+                    for (match in attr.findAll(line).take(MAX_ATTRIBUTES)) {
+                        a[match.groupValues[1].lowercase().take(128)] =
+                            match.groupValues[2].take(MAX_ATTRIBUTE_VALUE_CHARS)
+                    }
+                    logo = a["tvg-logo"]?.take(2_048)?.takeIf { it.isNotBlank() }
+                    tvgId = a["tvg-id"]?.take(512)?.takeIf { it.isNotBlank() }
+                    group = a["group-title"]?.take(512)?.takeIf { it.isNotBlank() } ?: "Other"
                     days = a["catchup-days"]?.toIntOrNull() ?: 0
-                    source = a["catchup-source"]?.takeIf { it.isNotBlank() }
+                    source = a["catchup-source"]?.take(2_048)?.takeIf { it.isNotBlank() }
                     chno = a["tvg-chno"]?.toIntOrNull() ?: 0
-                    rating = a["tn-rating"]?.takeIf { it.isNotBlank() }
+                    rating = a["tn-rating"]?.take(64)?.takeIf { it.isNotBlank() }
                     added = a["tn-added"]?.toLongOrNull() ?: 0L
-                    name = displayName(line).ifEmpty { a["tvg-name"] ?: "Channel" }
+                    name = displayName(line).take(2_048).ifEmpty { a["tvg-name"]?.take(2_048) ?: "Channel" }
                     pending = true
                 }
                 line.isNotEmpty() && !line.startsWith("#") && pending -> {
-                    out += Channel(out.size, name, line, logo, group, tvgId, days, source, chno, rating, added)
+                    if (line.length <= MAX_URL_CHARS) {
+                        out += Channel(out.size, name, line, logo, group, tvgId, days, source, chno, rating, added)
+                    }
                     pending = false
                 }
             }
