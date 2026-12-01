@@ -74,7 +74,7 @@ class M3uParserFileTest {
 
     @Test fun parseFileSupportsCarriageReturnLineEndings() {
         val f = tmp.newFile("cr-only.m3u").apply {
-            writeText("#EXTM3U\\r#EXTINF:-1,News\\rhttp://h/news.ts\\r", Charsets.UTF_8)
+            writeText("#EXTM3U\r#EXTINF:-1,News\rhttp://h/news.ts\r", Charsets.UTF_8)
         }
         val parsed = M3uParser.parseFile(f)
         assertEquals(1, parsed.size)
