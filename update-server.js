@@ -27,11 +27,13 @@ function sendJson(res, status, data) {
 }
 
 function rateAllowed(req, limit, windowMs = 60_000) {
-  // Render's proxy appends the client address to X-Forwarded-For. Use the
-  // right-most address; the left-most value can be supplied by the caller.
+  // Render documents the original client address as the first X-Forwarded-For value.
+  // Do not select the right-most value: it may be a proxy hop appended by the platform.
   const forwarded = req.headers["x-forwarded-for"];
-  const chain = typeof forwarded === "string" ? forwarded.split(",").map((part) => part.trim()).filter(Boolean) : [];
-  const ip = chain.at(-1) || req.socket.remoteAddress || "unknown";
+  const first = typeof forwarded === "string"
+    ? forwarded.split(",").map((part) => part.trim()).find(Boolean)
+    : null;
+  const ip = first || req.socket.remoteAddress || "unknown";
   const now = Date.now();
 
   let entry = buckets.get(ip);
