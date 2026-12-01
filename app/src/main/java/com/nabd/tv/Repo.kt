@@ -346,7 +346,7 @@ class Repo(private val ctx: Context, val store: Store) {
             ?: return@withContext emptyList()
         val out = ArrayList<Episode>()
         var accepted = 0
-        val seasonKeys = eps.keys().asSequence().toList()
+        val seasonKeys = eps.keys().asSequence().take(XtreamLimits.MAX_SEASON_COUNT + 1).toList()
         require(seasonKeys.size <= XtreamLimits.MAX_SEASON_COUNT) { "Provider returned too many episode seasons" }
         for (k in seasonKeys) {
             val arr = eps.optJSONArray(k) ?: continue
