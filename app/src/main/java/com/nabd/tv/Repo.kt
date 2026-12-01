@@ -17,6 +17,18 @@ import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 
+internal const val MAX_PROVIDER_ITEMS = 100_000
+internal const val MAX_PROVIDER_CATEGORIES = 20_000
+internal const val MAX_GENERATED_PLAYLIST_CHARS = 32 * 1024 * 1024
+internal const val MAX_PROVIDER_FIELD_CHARS = 4_096
+
+/** Append a complete playlist entry or leave the builder unchanged when it would exceed the cap. */
+internal fun appendPlaylistEntry(out: StringBuilder, entry: String): Boolean {
+    if (out.length.toLong() + entry.length > MAX_GENERATED_PLAYLIST_CHARS) return false
+    out.append(entry)
+    return true
+}
+
 /** User-Agent that the provider accepted (shared with the video player). */
 @Volatile var httpUa = "IPTVSmartersPro"
 
@@ -160,7 +172,7 @@ class Repo(private val ctx: Context, val store: Store) {
 
     internal fun str(o: JSONObject, k: String) = if (o.isNull(k)) "" else o.optString(k)
 
-    private fun a(x: String) = x.replace('"', '\'').replace('\n', ' ')
+    private fun a(x: String) = x.take(MAX_PROVIDER_FIELD_CHARS).replace('"', '\'').replace('\n', ' ')
 
     private fun api(action: String, extra: String = ""): String {
         val (b, u, p) = xt() ?: error("Xtream login is not set")
@@ -171,7 +183,12 @@ class Repo(private val ctx: Context, val store: Store) {
         val m = LinkedHashMap<String, String>()
         try {
             val c = JSONArray(api(action))
-            for (i in 0 until c.length()) c.getJSONObject(i).let { m[str(it, "category_id")] = str(it, "category_name") }
+            for (i in 0 until minOf(c.length(), MAX_PROVIDER_CATEGORIES)) {
+                val item = c.getJSONObject(i)
+                val id = str(item, "category_id").take(256)
+                val name = str(item, "category_name").take(512)
+                if (id.isNotBlank()) m[id] = name
+            }
         } catch (e: Exception) { Diag.note("Repo#1", e) }
         return m
     }
@@ -181,23 +198,30 @@ class Repo(private val ctx: Context, val store: Store) {
     /** Xtream player_api.php (lighter and less blocked than get.php) → M3U text, including archive info. */
     private fun loadXtream(): String {
         val (base, user, pass) = xt() ?: error("Xtream login is not set")
+        val safeBase = base.take(2_048)
+        val safeUser = user.take(256)
+        val safePass = pass.take(256)
+        val extension = liveExt.take(16)
         val names = categories("get_live_categories")
         if (names.isNotEmpty()) setGroupOrder("live", names.values)
         val streams = JSONArray(api("get_live_streams"))
         val sb = StringBuilder("#EXTM3U\n")
-        for (i in 0 until streams.length()) {
+        for (i in 0 until minOf(streams.length(), MAX_PROVIDER_ITEMS)) {
             val s = streams.getJSONObject(i)
-            val id = str(s, "stream_id")
+            val id = str(s, "stream_id").take(128)
             if (id.isBlank()) continue
             val days = if (str(s, "tv_archive") == "1") str(s, "tv_archive_duration").toIntOrNull() ?: 0 else 0
-            sb.append("#EXTINF:-1 tvg-id=\"").append(a(str(s, "epg_channel_id")))
-                .append("\" tvg-logo=\"").append(a(str(s, "stream_icon")))
-                .append("\" tvg-chno=\"").append(str(s, "num").toIntOrNull() ?: 0)
-                .append("\" catchup-days=\"").append(days)
-                .append("\" tn-added=\"").append(str(s, "added").toLongOrNull() ?: 0L)
-                .append("\" group-title=\"").append(a(names[str(s, "category_id")] ?: "Other"))
-                .append("\",").append(a(str(s, "name"))).append('\n')
-            sb.append("$base/live/$user/$pass/$id.$liveExt\n")
+            val entry = buildString {
+                append("#EXTINF:-1 tvg-id=\"").append(a(str(s, "epg_channel_id")))
+                    .append("\" tvg-logo=\"").append(a(str(s, "stream_icon")))
+                    .append("\" tvg-chno=\"").append(str(s, "num").toIntOrNull() ?: 0)
+                    .append("\" catchup-days=\"").append(days)
+                    .append("\" tn-added=\"").append(str(s, "added").toLongOrNull() ?: 0L)
+                    .append("\" group-title=\"").append(a(names[str(s, "category_id").take(256)] ?: "Other"))
+                    .append("\",").append(a(str(s, "name"))).append('\n')
+                append("$safeBase/live/$safeUser/$safePass/$id.$extension\n")
+            }
+            if (!appendPlaylistEntry(sb, entry)) break
         }
         return sb.toString()
     }
@@ -278,16 +302,19 @@ class Repo(private val ctx: Context, val store: Store) {
     private fun buildM3u(arr: JSONArray, names: Map<String, String>, icon: Any, url: (JSONObject) -> String?): String {
         val iconFields = if (icon is List<*>) icon.filterIsInstance<String>() else listOf(icon.toString())
         val sb = StringBuilder("#EXTM3U\n")
-        for (i in 0 until arr.length()) {
+        for (i in 0 until minOf(arr.length(), MAX_PROVIDER_ITEMS)) {
             val s = arr.getJSONObject(i)
-            val u = url(s) ?: continue
-            val rating = ratingOf(s)
+            val u = url(s)?.take(8_192) ?: continue
+            val rating = ratingOf(s).take(64)
             val logo = iconFields.firstOrNull { str(s, it).isNotBlank() }?.let { str(s, it) } ?: ""
-            sb.append("#EXTINF:-1 tvg-logo=\"").append(a(logo))
-                .append("\" tn-rating=\"").append(a(rating))
-                .append("\" tn-added=\"").append((str(s, "added").toLongOrNull() ?: str(s, "last_modified").toLongOrNull()) ?: 0L)
-                .append("\" group-title=\"").append(a(names[str(s, "category_id")] ?: "Other"))
-                .append("\",").append(a(str(s, "name"))).append('\n').append(u).append('\n')
+            val entry = buildString {
+                append("#EXTINF:-1 tvg-logo=\"").append(a(logo))
+                    .append("\" tn-rating=\"").append(a(rating))
+                    .append("\" tn-added=\"").append((str(s, "added").toLongOrNull() ?: str(s, "last_modified").toLongOrNull()) ?: 0L)
+                    .append("\" group-title=\"").append(a(names[str(s, "category_id").take(256)] ?: "Other"))
+                    .append("\",").append(a(str(s, "name"))).append('\n').append(u).append('\n')
+            }
+            if (!appendPlaylistEntry(sb, entry)) break
         }
         return sb.toString()
     }
