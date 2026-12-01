@@ -63,14 +63,20 @@ class AudioDelayProcessor : BaseAudioProcessor() {
             val frames = (abs(deltaMs).toLong() * sampleRate / 1000L).toInt()
             val bytes = (frames.toLong() * bytesPerFrame).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             if (deltaMs > 0 && bytes > 0) {
-                // Insert silence once at the beginning of the PCM stream.
-                val remaining = inputBuffer.remaining()
-                val out = replaceOutputBuffer(bytes + remaining)
-                repeat(bytes) { out.put(0) }
-                out.put(inputBuffer)
-                out.flip()
-                inputBuffer.position(inputBuffer.limit())
-                return
+                // Cancel any negative-offset samples that have not been dropped yet.
+                val cancelled = minOf(pendingDropBytes, bytes)
+                pendingDropBytes -= cancelled
+                val silenceBytes = bytes - cancelled
+                if (silenceBytes > 0) {
+                    // Insert silence once at the beginning of the PCM stream.
+                    val remaining = inputBuffer.remaining()
+                    val out = replaceOutputBuffer(silenceBytes + remaining)
+                    repeat(silenceBytes) { out.put(0) }
+                    out.put(inputBuffer)
+                    out.flip()
+                    inputBuffer.position(inputBuffer.limit())
+                    return
+                }
             } else if (deltaMs < 0 && bytes > 0) {
                 // A negative offset may span multiple small decoder buffers.
                 pendingDropBytes = (pendingDropBytes.toLong() + bytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
