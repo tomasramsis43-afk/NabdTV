@@ -2,9 +2,6 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -86,7 +83,6 @@ jobs:
           KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       - name: Verify release build (R8 / shrink) on preview branches - informational
-        timeout-minutes: 15
         if: github.ref != 'refs/heads/main'
         continue-on-error: true
         env:
