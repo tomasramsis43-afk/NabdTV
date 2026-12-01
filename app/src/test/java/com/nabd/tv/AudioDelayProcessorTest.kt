@@ -34,6 +34,23 @@ class AudioDelayProcessorTest {
         }
     }
 
+    @Test fun largePositiveOffsetWritesSilenceAcrossMultipleChunks() {
+        try {
+            AudioDelayBus.ms = 2_000
+            val processor = AudioDelayProcessor().apply {
+                configure(AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT))
+                flush()
+            }
+            processor.queueInput(ByteBuffer.wrap(byteArrayOf(9, 8, 7, 6)))
+            val output = processor.output
+            assertEquals(384_004, output.remaining())
+            repeat(384_000) { assertEquals(0, output.get(it).toInt()) }
+            assertArrayEquals(byteArrayOf(9, 8, 7, 6), ByteArray(4).also { output.position(384_000); output.get(it) })
+        } finally {
+            AudioDelayBus.ms = 0
+        }
+    }
+
     @Test fun negativeOffsetDropsFramesAcrossMultipleBuffers() {
         try {
             val processor = processor(-2)
