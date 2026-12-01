@@ -40,6 +40,13 @@ jobs:
             echo "::error::$ERR"
           fi
           exit $rc
+      - name: Upload generated Room schema for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: room-schema-export
+          if-no-files-found: warn
+          path: app/schemas/**/*.json
       - name: Build (debug, preview branches only)
         if: github.ref != 'refs/heads/main'
         run: |
