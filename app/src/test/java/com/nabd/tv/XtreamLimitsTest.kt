@@ -27,6 +27,11 @@ class XtreamLimitsTest {
         org.junit.Assert.assertFalse(XtreamLimits.isSafeCredential("x".repeat(XtreamLimits.MAX_CREDENTIAL_CHARS + 1)))
     }
 
+    @Test fun sanitizesM3uAttributesAndRemovesControlCharacters() {
+        assertEquals("Sports 'One'  Channel", XtreamLimits.sanitizeAttribute("Sports \"One\"\r\nChannel"))
+        assertEquals("ab", XtreamLimits.sanitizeAttribute("abcdef", maxChars = 2))
+    }
+
     @Test fun appendsCompleteRecordsWithinLimit() {
         val target = StringBuilder()
         XtreamLimits.appendRecord(target, "#EXTINF:-1,One\nhttps://example.test/1.ts\n")
