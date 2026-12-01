@@ -150,7 +150,7 @@ class Repo(private val ctx: Context, val store: Store) {
         for (agent in agents) {
             val req = Request.Builder().url(url).header("User-Agent", agent).header("Accept", "*/*").build()
             http.newCall(req).execute().use { r ->
-                if (r.isSuccessful) { httpUa = agent; prefs.edit().putString("ua", agent).apply(); return r.body!!.string() }
+                if (r.isSuccessful) { httpUa = agent; prefs.edit().putString("ua", agent).apply(); return (r.body ?: error("Empty response body")).readUtf8Limited(8L * 1024 * 1024) }
                 last = r.code
             }
             if (last != 401 && last != 403 && last != 429 && last != 456) break
@@ -510,7 +510,7 @@ class Repo(private val ctx: Context, val store: Store) {
             val url = "https://api.themoviedb.org/3/search/$kind?api_key=${Uri.encode(key)}&language=ar&query=${Uri.encode(clean)}"
             http.newCall(Request.Builder().url(url).build()).execute().use { r ->
                 if (!r.isSuccessful) return null
-                val res = JSONObject(r.body!!.string()).optJSONArray("results") ?: return null
+                val res = JSONObject((r.body ?: error("Empty response body")).readUtf8Limited(8L * 1024 * 1024)).optJSONArray("results") ?: return null
                 if (res.length() == 0) return null
                 val o = res.getJSONObject(0)
                 val back = str(o, "backdrop_path")
@@ -544,7 +544,7 @@ class Repo(private val ctx: Context, val store: Store) {
         val want = norm(clean)
         if (want.isEmpty()) return@withContext emptyMap()
         fun get(url: String): JSONObject? = http.newCall(Request.Builder().url(url).build()).execute().use { r ->
-            if (r.isSuccessful) JSONObject(r.body!!.string()) else null
+            if (r.isSuccessful) JSONObject((r.body ?: error("Empty response body")).readUtf8Limited(8L * 1024 * 1024)) else null
         }
         try {
             if (synchronized(tmdbIds) { want in tmdbMiss }) return@withContext emptyMap()
@@ -592,7 +592,7 @@ class Repo(private val ctx: Context, val store: Store) {
         val want = norm(clean)
         if (want.isEmpty()) return@withContext emptyMap()
         fun getArr(url: String): JSONArray? = http.newCall(Request.Builder().url(url).build()).execute().use { r ->
-            if (r.isSuccessful) JSONArray(r.body!!.string()) else null
+            if (r.isSuccessful) JSONArray((r.body ?: error("Empty response body")).readUtf8Limited(8L * 1024 * 1024)) else null
         }
         try {
             if (synchronized(tvmazeIds) { want in tvmazeMiss }) return@withContext emptyMap()
