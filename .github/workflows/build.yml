@@ -30,6 +30,9 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -accel off
+          emulator-boot-timeout: 1200
+          disable-animations: true
           script: gradle connectedDebugAndroidTest --no-daemon
   build:
     permissions:
