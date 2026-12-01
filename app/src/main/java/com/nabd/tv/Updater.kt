@@ -19,7 +19,8 @@ import java.security.MessageDigest
 
 /** In-app update from the repo's latest GitHub Release (tag v2.0.<build>, asset *.apk). */
 object Updater {
-    private const val API = "https://api.github.com/repos/tomasramsis43-afk/NabdTV/releases/latest"
+    private const val API = "https://nabdtv-update-server.onrender.com/api/v1/releases/latest"
+    private const val UPDATE_SERVER = "https://nabdtv-update-server.onrender.com"
 
     /** [sha256] is the lower-case hex digest GitHub publishes for the asset (null for older releases that have none). */
     data class Release(val tag: String, val build: Int, val apkUrl: String, val notes: String, val sha256: String? = null)
@@ -30,32 +31,27 @@ object Updater {
     fun currentName(ctx: Context): String =
         ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "?"
 
-    /** Returns the newest release if it is newer than the installed build, null if up to date. Throws on network/repo errors. */
+    /** Returns the newest release through the Render proxy if it is newer than the installed build. */
     suspend fun check(ctx: Context, http: OkHttpClient): Release? = withContext(Dispatchers.IO) {
-        val req = Request.Builder().url(API).header("User-Agent", "NabdTV").header("Accept", "application/vnd.github+json").build()
+        val req = Request.Builder().url(API).header("User-Agent", "NabdTV").header("Accept", "application/json").build()
         http.newCall(req).execute().use { r ->
-            if (r.code == 404) error(S(R.string.a_4f740e77))
-            if (!r.isSuccessful) error("HTTP ${r.code}")
+            if (!r.isSuccessful) error("Update server HTTP ${r.code}")
             val o = JSONObject((r.body ?: error("empty response")).string())
-            val tag = o.optString("tag_name")
-            val build = tag.substringAfterLast('.').toIntOrNull() ?: return@use null
-            val assets = o.optJSONArray("assets") ?: return@use null
-            var url: String? = null
-            var sha: String? = null
-            // The optimised (release) APK is preferred; the debug APK stays as the fallback when a release has no optimised build.
-            var fallbackUrl: String? = null
-            var fallbackSha: String? = null
-            fun digest(a: JSONObject) = a.optString("digest").removePrefix("sha256:").lowercase().takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }   // GitHub reports "sha256:ab12…" for every asset
-            for (i in 0 until assets.length()) {
-                val a = assets.getJSONObject(i)
-                val n = a.optString("name")
-                if (!n.endsWith(".apk")) continue
-                if (n.contains("release", ignoreCase = true)) { url = a.optString("browser_download_url"); sha = digest(a); break }
-                if (fallbackUrl == null) { fallbackUrl = a.optString("browser_download_url"); fallbackSha = digest(a) }
+            val tag = o.optString("tag")
+            val build = o.optString("version").substringAfterLast('.').toIntOrNull()
+                ?: tag.substringAfterLast('.').toIntOrNull()
+                ?: return@use null
+            val path = o.optString("downloadUrl")
+            val url = when {
+                path.startsWith("https://") -> path
+                path.startsWith("/") -> UPDATE_SERVER + path
+                else -> return@use null
             }
-            if (url == null) { url = fallbackUrl; sha = fallbackSha }
-            // Only ever download over HTTPS.
-            if (url == null || !url.startsWith("https://") || build <= currentBuild(ctx)) null else Release(tag, build, url, o.optString("body"), sha)
+            val sha = o.optString("sha256").takeIf {
+                it.length == 64 && it.all { c -> c in '0'..'9' || c.lowercaseChar() in 'a'..'f' }
+            }?.lowercase()
+            if (tag.isBlank() || sha == null || build.toLong() <= currentBuild(ctx)) null
+            else Release(tag, build, url, o.optString("notes"), sha)
         }
     }
 

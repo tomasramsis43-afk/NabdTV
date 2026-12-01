@@ -26,8 +26,8 @@ object AppState { @Volatile var foreground = false }
 /** Settings for automatic updates (kept in their own file so the background worker can read them). */
 object UpdatePrefs {
     private fun p(c: Context) = c.getSharedPreferences("nabd_update", Context.MODE_PRIVATE)
-    /** Automatic updates are OFF by default; the user must turn them on in Settings. */
-    fun auto(c: Context) = p(c).getBoolean("auto2", false)
+    /** Automatic updates are ON by default; users can disable them in Settings. */
+    fun auto(c: Context) = p(c).getBoolean("auto2", true)
     fun setAuto(c: Context, v: Boolean) = p(c).edit().putBoolean("auto2", v).apply()
     fun lastTried(c: Context) = p(c).getInt("tried", 0)
     fun triedAt(c: Context) = p(c).getLong("triedAt", 0L)
@@ -66,21 +66,29 @@ object AutoUpdate {
         val rel = Updater.check(ctx, http) ?: return false
         // The same build is retried at most every 3 hours (avoids loops when installs are blocked).
         if (UpdatePrefs.lastTried(ctx) == rel.build && System.currentTimeMillis() - UpdatePrefs.triedAt(ctx) < 3 * 3600_000L) return false
-        UpdatePrefs.setTried(ctx, rel.build)
         if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
             Notifier.show(ctx, 7001, S(R.string.x_upd_new, rel.tag), S(R.string.a_a2b12612), Notifier.openApp(ctx))
             return false
         }
         val apk = Updater.download(ctx, http, rel) { }
-        return Updater.installSession(ctx, apk)
+        val accepted = Updater.installSession(ctx, apk)
+        if (!accepted) {
+            apk.delete()
+            error("Android did not accept the update installation session")
+        }
+        UpdatePrefs.setTried(ctx, rel.build)
+        return true
     }
 }
 
 /** Polls the repo every ~6 hours while the device is online (GitHub's unauthenticated API allows 60 requests per hour per IP). */
 class UpdateWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
-    override suspend fun doWork(): Result {
-        runCatching { AutoUpdate.run(applicationContext, Net.client(15, 60)) }
-        return Result.success()
+    override suspend fun doWork(): Result = try {
+        AutoUpdate.run(applicationContext, Net.client(15, 60))
+        Result.success()
+    } catch (_: Exception) {
+        // Retry transient network, download, or installer failures instead of silently marking the work successful.
+        Result.retry()
     }
 
     companion object {
