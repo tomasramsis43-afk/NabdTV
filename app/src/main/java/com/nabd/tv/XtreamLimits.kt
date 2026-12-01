@@ -22,6 +22,14 @@ internal object XtreamLimits {
     const val MAX_URL_CHARS = 8 * 1024
     const val MAX_GENERATED_M3U_CHARS = 64 * 1024 * 1024
 
+    private val safeId = Regex("[A-Za-z0-9_-]{1,128}")
+    private val safeExtension = Regex("[A-Za-z0-9]{1,12}")
+
+    internal fun isSafeId(value: String): Boolean = safeId.matches(value)
+
+    internal fun safeExtension(value: String): String =
+        value.takeIf { safeExtension.matches(it) } ?: "mp4"
+
     /** Appends one complete M3U record or rejects the whole record without partial output. */
     internal fun appendRecord(target: StringBuilder, record: String, maxChars: Int = MAX_GENERATED_M3U_CHARS) {
         require(maxChars >= 0 && target.length <= maxChars && record.length <= maxChars - target.length) {
