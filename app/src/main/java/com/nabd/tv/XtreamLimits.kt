@@ -23,8 +23,8 @@ internal object XtreamLimits {
     const val MAX_GENERATED_M3U_CHARS = 64 * 1024 * 1024
 
     /** Appends one complete M3U record or rejects the whole record without partial output. */
-    internal fun appendRecord(target: StringBuilder, record: String) {
-        require(record.length <= MAX_GENERATED_M3U_CHARS - target.length) {
+    internal fun appendRecord(target: StringBuilder, record: String, maxChars: Int = MAX_GENERATED_M3U_CHARS) {
+        require(maxChars >= 0 && target.length <= maxChars && record.length <= maxChars - target.length) {
             "Generated Xtream playlist exceeds the configured size limit"
         }
         target.append(record)
