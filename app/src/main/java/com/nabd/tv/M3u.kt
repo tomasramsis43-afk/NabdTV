@@ -48,6 +48,12 @@ object M3uParser {
                         val ch = reader.read()
                         if (ch < 0) { eof = true; break }
                         if (ch == '\n'.code) break
+                        if (ch == '\r'.code) {
+                            reader.mark(1)
+                            val next = reader.read()
+                            if (next >= 0 && next != '\n'.code) reader.reset()
+                            break
+                        }
                         sawChar = true
                         if (line.length < MAX_LINE_CHARS) line.append(ch.toChar()) else tooLong = true
                     }
