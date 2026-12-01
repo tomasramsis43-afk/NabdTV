@@ -39,7 +39,7 @@ class Store(private val ctx: Context) {
         return true
     }
 
-    private fun scopes(): Set<String> = g.getStringSet("scopeList", emptySet())!!.toSet()
+    private fun scopes(): Set<String> = (g.getStringSet("scopeList", emptySet()) ?: emptySet()).toSet()
 
     /** The provider was removed from the saved list: its favourites, history and settings go with it (the legacy provider's data stays). */
     fun dropSourceData(sourceId: String) {
@@ -398,7 +398,7 @@ class Store(private val ctx: Context) {
 
     /* ---------- string sets ---------- */
     private val setCache = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()   // read from background threads too
-    private fun strSet(k: String): Set<String> = setCache.getOrPut(k) { p.getStringSet(k, emptySet())!!.toSet() }
+    private fun strSet(k: String): Set<String> = setCache.getOrPut(k) { (p.getStringSet(k, emptySet()) ?: emptySet()).toSet() }
     private fun putStrSet(k: String, v: Set<String>) { setCache[k] = v.toSet(); p.edit().putStringSet(k, v).apply() }
 
     /** "Watch later": a set of "addedAtMillis|url" entries (sets are unordered); [VmLogic.parseWatchLater] gives newest first. */

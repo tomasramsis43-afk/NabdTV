@@ -72,8 +72,6 @@
     <string name="pin_enter">أدخل الرمز السري</string>
     <string name="diag_failed">فشل الفحص: %1$s</string>
     <string name="pin_time_limit">انتهى وقت المشاهدة اليوم. أدخل الرمز السري للمتابعة</string>
-    <string name="no_suggestions">لا توجد اقتراحات بعد</string>
-    <string name="what_to_watch">ماذا أشاهد؟</string>
     <string name="up_to_date">أنت على آخر إصدار</string>
     <string name="new_version">يوجد إصدار جديد %1$s</string>
     <string name="update_check_failed">تعذّر فحص التحديث: %1$s</string>
@@ -241,7 +239,6 @@
     <string name="a_522e8c2f">تعذّر التحديث</string>
     <string name="a_2d8b14ae">حاول مرة أخرى من الإعدادات</string>
     <string name="a_690bdaaa">تم تحديث jolo</string>
-    <string name="a_4f740e77">تعذّر الوصول لصفحة الإصدارات (الريبو خاص أو لا توجد إصدارات)</string>
     <string name="a_589c88a1">jolo · قيد التشغيل</string>
     <string name="a_65278c12">التسجيل والتذكير</string>
     <string name="a_1501fee6">جارٍ التسجيل...</string>
@@ -420,8 +417,6 @@
     <string name="a_7e8da771">السيرفر</string>
     <string name="a_a750061f">تحديث بيانات الحساب</string>
     <string name="a_37b75114">معلومات الأفلام</string>
-    <string name="a_e9f10589">مفتاح TMDB (اختياري)</string>
-    <string name="a_32f8a730">مفتاح TMDB API</string>
     <string name="a_d244a8a4">مزامنة Trakt</string>
     <string name="a_0fd1ce3a">الحساب</string>
     <string name="a_fbe1a233">مربوط ✓ (اضغط لفك الربط)</string>
@@ -616,7 +611,6 @@
     <string name="x_crash_body">توقف التطبيق بسبب خطأ. صوّر هذه الشاشة أو شارك النص.\n\n%1$s</string>
     <string name="x_rec_title">التسجيلات (%1$d)</string>
     <string name="x_player_back">رجوع %1$d ثانية</string>
-    <string name="x_stats_buffer_dropped">بافر %1$ss · إطارات مفقودة %2$s</string>
     <string name="x_channels_title">القنوات (%1$d)</string>
     <string name="x_last_pos">آخر موضع: %1$s</string>
     <string name="x_required_time">الوقت المطلوب: %1$s</string>

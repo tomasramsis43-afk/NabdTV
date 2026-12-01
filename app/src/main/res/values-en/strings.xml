@@ -72,8 +72,6 @@
     <string name="pin_enter">Enter the PIN</string>
     <string name="diag_failed">Check failed: %1$s</string>
     <string name="pin_time_limit">Today\'s watch time is over. Enter the PIN to continue</string>
-    <string name="no_suggestions">No suggestions yet</string>
-    <string name="what_to_watch">What should I watch?</string>
     <string name="up_to_date">You are on the latest version</string>
     <string name="new_version">A new version is available: %1$s</string>
     <string name="update_check_failed">Could not check for updates: %1$s</string>
@@ -241,7 +239,6 @@
     <string name="a_522e8c2f">Update failed</string>
     <string name="a_2d8b14ae">Try again from Settings</string>
     <string name="a_690bdaaa">jolo was updated</string>
-    <string name="a_4f740e77">Could not reach the releases page (private repo or no releases)</string>
     <string name="a_589c88a1">jolo · running</string>
     <string name="a_65278c12">Recording and reminders</string>
     <string name="a_1501fee6">Recording...</string>
@@ -420,8 +417,6 @@
     <string name="a_7e8da771">Server</string>
     <string name="a_a750061f">Refresh account details</string>
     <string name="a_37b75114">Movie information</string>
-    <string name="a_e9f10589">TMDB key (optional)</string>
-    <string name="a_32f8a730">TMDB API key</string>
     <string name="a_d244a8a4">Trakt sync</string>
     <string name="a_0fd1ce3a">Account</string>
     <string name="a_fbe1a233">Linked ✓ (press to unlink)</string>
@@ -616,7 +611,6 @@
     <string name="x_crash_body">The app stopped because of an error. Take a screenshot or share the text.\n\n%1$s</string>
     <string name="x_rec_title">Recordings (%1$d)</string>
     <string name="x_player_back">Back %1$d seconds</string>
-    <string name="x_stats_buffer_dropped">Buffer %1$ss · Dropped frames %2$s</string>
     <string name="x_channels_title">Channels (%1$d)</string>
     <string name="x_last_pos">Last position: %1$s</string>
     <string name="x_required_time">Time required: %1$s</string>

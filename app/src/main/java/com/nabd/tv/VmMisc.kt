@@ -30,9 +30,10 @@ fun AppViewModel.tickWatch(sec: Int) {
 fun AppViewModel.checkUpdate(manual: Boolean) {
     viewModelScope.launch {
         try {
-            update = Updater.check(ctx, repo.http)
-            if (!manual && update != null && UpdatePrefs.auto(ctx) && screen != Screen.Player && !PlaybackBus.active) installUpdate(auto = true)
-            if (manual) say(if (update == null) tx(R.string.up_to_date) else tx(R.string.new_version, update!!.tag))
+            val found = Updater.check(ctx, repo.http)
+            update = found
+            if (!manual && found != null && UpdatePrefs.auto(ctx) && screen != Screen.Player && !PlaybackBus.active) installUpdate(auto = true)
+            if (manual) say(if (found == null) tx(R.string.up_to_date) else tx(R.string.new_version, found.tag))
         } catch (e: Exception) {
             if (manual) say(tx(R.string.update_check_failed, e.message ?: ""))
         }

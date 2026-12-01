@@ -128,7 +128,7 @@ fun SettingsScreen(vm: AppViewModel) {
             )
         } else {
             CompositionLocalProvider(LocalSettingsRev provides tick) {
-                PageView(vm, s, page!!, dash, onBack = { page = null }, upd = ::upd, rev = tick)
+                page?.let { pg -> PageView(vm, s, pg, dash, onBack = { page = null }, upd = ::upd, rev = tick) }
             }
         }
     }
@@ -766,7 +766,7 @@ private fun AboutPage(vm: AppViewModel, upd: (() -> Unit) -> Unit) {
     val ctx = LocalContext.current
     Group(S(R.string.a_6d0ff9f6)) {
         Row2(S(R.string.a_3560b6e8), Updater.currentName(ctx))
-        Row2(if (vm.update != null) S(R.string.x_update_to, vm.update!!.tag) else S(R.string.a_967d497f)) {
+        Row2(vm.update?.let { S(R.string.x_update_to, it.tag) } ?: S(R.string.a_967d497f)) {
             if (vm.update != null) vm.installUpdate() else vm.checkUpdate(true)
         }
         Row2(S(R.string.a_1b4a0fe4)) { vm.runDiag() }

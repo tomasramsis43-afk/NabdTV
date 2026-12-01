@@ -36,12 +36,12 @@ jobs:
         with:
           gradle-version: 8.9
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
         with:
           languages: java-kotlin
           build-mode: autobuild
       - name: Analyze without GitHub code-scanning upload
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
         with:
           category: "/language:java-kotlin"
           upload: never
