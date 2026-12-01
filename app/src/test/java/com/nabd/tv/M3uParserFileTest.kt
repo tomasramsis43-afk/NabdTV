@@ -63,4 +63,12 @@ class M3uParserFileTest {
         assertEquals(1, parsed.size)
         assertEquals("Valid", parsed.single().name)
     }
+
+    @Test fun skipsOverlongStreamUrlsInsteadOfTruncatingThem() {
+        val parsed = M3uParser.parse(sequenceOf(
+            "#EXTINF:-1,Long URL",
+            "http://h/" + "x".repeat(M3uParser.MAX_URL_CHARS)
+        ))
+        assertEquals(0, parsed.size)
+    }
 }
