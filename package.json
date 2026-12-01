@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "description": "Private GitHub release proxy for NabdTV Android updates",
-  "engines": { "node": ">=20" },
-  "scripts": { "start": "node update-server.js" }
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node update-server.js",
+    "test": "node --test"
+  }
 }
