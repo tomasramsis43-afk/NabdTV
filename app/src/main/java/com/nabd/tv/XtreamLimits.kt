@@ -41,6 +41,19 @@ internal object XtreamLimits {
     internal fun isSafeCredential(value: String): Boolean =
         value.length in 1..MAX_CREDENTIAL_CHARS && value.none { Character.isISOControl(it) }
 
+    internal fun sanitizeAttribute(value: String, maxChars: Int = MAX_FIELD_CHARS): String {
+        val limited = value.take(maxChars.coerceAtLeast(0))
+        return buildString(limited.length) {
+            limited.forEach { ch ->
+                append(when {
+                    ch == '"' -> '\''
+                    Character.isISOControl(ch) -> ' '
+                    else -> ch
+                })
+            }
+        }
+    }
+
     internal fun isSafeId(value: String): Boolean = safeId.matches(value)
 
     internal fun safeExtension(value: String): String =
