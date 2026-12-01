@@ -26,7 +26,7 @@ import java.io.File
 fun rememberTitleLogo(title: String, kind: Kind, year: Int? = null): File? {
     if (kind == Kind.Live) return null
     val st = produceState(initialValue = Logos.cached(title, kind, year), title, kind, year) {
-        value = Logos.get(title, kind, year)
+        this.value = Logos.get(title, kind, year)
     }
     return st.value
 }
@@ -37,7 +37,7 @@ fun rememberTitleLogoState(title: String, kind: Kind, year: Int? = null): Pair<F
     if (kind == Kind.Live) return null to true
     val first = Logos.cached(title, kind, year)
     val st = produceState(initialValue = first to (first != null), title, kind, year) {
-        value = Logos.get(title, kind, year) to true
+        this.value = Logos.get(title, kind, year) to true
     }
     return st.value
 }
