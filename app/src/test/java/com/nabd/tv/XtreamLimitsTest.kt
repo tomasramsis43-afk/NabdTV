@@ -14,9 +14,9 @@ class XtreamLimitsTest {
 
     @Test fun rejectsOversizedRecordWithoutPartialAppend() {
         val target = StringBuilder("header")
-        val record = "x".repeat(XtreamLimits.MAX_GENERATED_M3U_CHARS)
+        val record = "x".repeat(5)
         assertThrows(IllegalArgumentException::class.java) {
-            XtreamLimits.appendRecord(target, record)
+            XtreamLimits.appendRecord(target, record, maxChars = 10)
         }
         assertEquals("header", target.toString())
     }
