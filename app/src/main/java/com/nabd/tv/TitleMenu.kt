@@ -32,10 +32,10 @@ fun TitleMenu(vm: AppViewModel, c: Channel) {
     val ctx = LocalContext.current
     val close = { vm.titleMenu = null }
     val info by produceState(vm.repo.cachedInfo(c, kind), c.url) {
-        if (value == null) value = runCatching { vm.repo.vodInfo(c, kind) }.getOrNull()
+        if (value == null) this.value = runCatching { vm.repo.vodInfo(c, kind) }.getOrNull()
     }
     val alts by produceState(emptyList<Channel>(), c.url) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        this.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             if (kind == Kind.Live) vm.alternativesOf(c) else vm.versionsOf(c)
         }
     }
