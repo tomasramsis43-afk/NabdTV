@@ -20,8 +20,13 @@ object SubtitleFiles {
         val dir = File(ctx.filesDir, DIR).apply { mkdirs() }
         val safe = name.substringBeforeLast('.').take(40).replace(Regex("[^\\p{L}\\p{N}._-]"), "_")
         val out = File(dir, "${mediaKey.hashCode()}_${System.currentTimeMillis()}_$safe.$ext")
-        resolver.openInputStream(uri)?.use { input -> out.outputStream().use { input.copyToLimited(it, MAX_SUBTITLE_BYTES) } }
-            ?: return null
+        try {
+            resolver.openInputStream(uri)?.use { input -> out.outputStream().use { input.copyToLimited(it, MAX_SUBTITLE_BYTES) } }
+                ?: return null
+        } catch (e: Exception) {
+            out.delete()
+            throw e
+        }
         if (out.length() == 0L) { out.delete(); return null }
         ExternalSubtitle(out.absolutePath, name, "auto")
     }.getOrNull()
