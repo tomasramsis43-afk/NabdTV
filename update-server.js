@@ -3,6 +3,7 @@
 const http = require("node:http");
 const { Readable } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
+const { createRateLimiter } = require("./rate-limiter");
 
 const PORT = Number(process.env.PORT || 10000);
 const HOST = "0.0.0.0";
@@ -10,7 +11,6 @@ const REPOSITORY = process.env.GITHUB_REPOSITORY || "tomasramsis43-afk/NabdTV";
 const GITHUB_API = "https://api.github.com";
 const MAX_APK_BYTES = 150 * 1024 * 1024;
 const RELEASE_CACHE_MS = 60_000;
-const buckets = new Map();
 let releaseCache = null;
 
 function securityHeaders(res) {
@@ -26,31 +26,7 @@ function sendJson(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-function rateAllowed(req, limit, windowMs = 60_000) {
-  // Render documents the original client address as the first X-Forwarded-For value.
-  // Do not select the right-most value: it may be a proxy hop appended by the platform.
-  const forwarded = req.headers["x-forwarded-for"];
-  const first = typeof forwarded === "string"
-    ? forwarded.split(",").map((part) => part.trim()).find(Boolean)
-    : null;
-  const ip = first || req.socket.remoteAddress || "unknown";
-  const now = Date.now();
-
-  let entry = buckets.get(ip);
-  if (!entry || now - entry.startedAt >= windowMs) {
-    // Bound memory even if a client rotates/spoofs forwarded addresses.
-    if (!entry && buckets.size >= 10_000) {
-      for (const [key, value] of buckets) {
-        if (now - value.startedAt >= windowMs) buckets.delete(key);
-      }
-      if (buckets.size >= 10_000) buckets.delete(buckets.keys().next().value);
-    }
-    entry = { startedAt: now, count: 0 };
-    buckets.set(ip, entry);
-  }
-  entry.count += 1;
-  return entry.count <= limit;
-}
+const rateAllowed = createRateLimiter();
 
 function githubHeaders(accept = "application/vnd.github+json") {
   const token = process.env.GITHUB_TOKEN;
