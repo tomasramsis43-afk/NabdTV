@@ -10,6 +10,7 @@ import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -19,7 +20,15 @@ import java.util.zip.GZIPInputStream
 
 /** Saved provider logins (switch between providers without typing the login again). Extension functions of [Repo]. */
 /* ───────── saved sources (switch between providers without typing the login again) ───────── */
-private fun Repo.sourceId(kind: String, a: String, user: String) = Integer.toHexString((kind + "|" + a + "|" + user).hashCode())
+/** Collision-resistant ID for newly saved provider sources. Existing IDs are retained during lookup to avoid breaking stored profile scopes. */
+internal fun stableSourceId(kind: String, address: String, user: String): String =
+    MessageDigest.getInstance("SHA-256")
+        .digest("$kind|$address|$user".toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+
+private fun Repo.sourceId(kind: String, a: String, user: String): String =
+    savedSources().firstOrNull { it.kind == kind && it.address == a && it.user == user }?.id
+        ?: stableSourceId(kind, a, user)
 
 fun Repo.savedSources(): List<SavedSource> {
     val raw = Secret.dec(prefs.getString("sources", "") ?: "")
