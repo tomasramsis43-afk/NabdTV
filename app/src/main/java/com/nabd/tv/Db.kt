@@ -62,7 +62,7 @@ interface ItemDao {
     suspend fun raw(q: SupportSQLiteQuery): List<ChannelRow>
 }
 
-@Database(entities = [ItemEntity::class], version = 1, exportSchema = false)
+@Database(entities = [ItemEntity::class], version = 1, exportSchema = true)
 abstract class AppDb : RoomDatabase() {
     abstract fun items(): ItemDao
 
