@@ -356,7 +356,7 @@ class DownloadService : Service() {
      */
     private fun downloadBlocks(item: DownloadItem, part: File, seg: File, total: Long, savedDone: LongArray?, first: okhttp3.Response?): Outcome {
         lastParallelBytes = 0L
-        val dir = part.parentFile!!
+        val dir = part.parentFile ?: error("download part has no parent directory")
         val count = DownloadRules.blockCount(total)
         val blocks = Array(count) { i ->
             Block(DownloadRules.blockStart(i), DownloadRules.blockEnd(i, total)).also { b ->
@@ -518,7 +518,7 @@ class DownloadService : Service() {
 
     /** The original single-connection download. [firstResp] is an already opened 200 response for the whole file, if any. */
     private fun downloadSingle(item: DownloadItem, part: File, firstResp: okhttp3.Response?): Outcome {
-        val dir = part.parentFile!!
+        val dir = part.parentFile ?: error("download part has no parent directory")
         var cancelled = false
         var interrupted = false
         var have = if (firstResp == null && part.exists()) part.length() else 0L

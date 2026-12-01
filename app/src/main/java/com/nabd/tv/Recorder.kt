@@ -237,7 +237,8 @@ class RecordService : Service() {
             val buf = ByteArray(64 * 1024)
             var lastCheck = 0L
             FileOutputStream(out, true).use { o ->
-                r.body!!.byteStream().use { i ->
+                val body = r.body ?: error("no response body")
+                body.byteStream().use { i ->
                     while (System.currentTimeMillis() < rec.stop) {
                         val n = i.read(buf)
                         if (n < 0) break
@@ -253,7 +254,11 @@ class RecordService : Service() {
 
     private fun get(url: String): String {
         val req = Request.Builder().url(url).header("User-Agent", httpUa).build()
-        http.newCall(req).execute().use { r -> if (!r.isSuccessful) error("HTTP ${r.code}"); return r.body!!.string() }
+        http.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) error("HTTP ${r.code}")
+            val body = r.body ?: error("no response body")
+            return body.string()
+        }
     }
 
     private fun resolve(base: String, ref: String): String =
@@ -279,7 +284,7 @@ class RecordService : Service() {
                     val u = resolve(playlist, s.trim())
                     if (!seen.add(u)) continue
                     val req = Request.Builder().url(u).header("User-Agent", httpUa).build()
-                    http.newCall(req).execute().use { r -> if (r.isSuccessful) o.write(r.body!!.bytes()) }
+                    http.newCall(req).execute().use { r -> if (r.isSuccessful) r.body?.bytes()?.let { o.write(it) } }
                     fetched = true
                     if (System.currentTimeMillis() >= rec.stop) break
                 }

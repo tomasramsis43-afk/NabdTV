@@ -42,7 +42,8 @@ object Upcoming {
     private fun getObj(url: String): JSONObject =
         http.newCall(Request.Builder().url(url).header("User-Agent", "NabdTV").build()).execute().use { r ->
             if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
-            JSONObject(r.body!!.string())
+            val body = r.body ?: throw IOException("no response body")
+            return JSONObject(body.string())
         }
 
     private fun JSONObject.s(k: String) = if (isNull(k)) "" else optString(k)

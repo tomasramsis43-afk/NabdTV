@@ -477,7 +477,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (!parental.visible(Channel(-1, m.seriesName, m.seriesUrl, h.logo, h.group))) continue
             out += ContinueItem(
                 "s:" + m.seriesUrl, Kind.Series, m.seriesName, m.title, tx(R.string.ep_label, m.season, m.num), m.image?.takeIf { img -> img != h.logo },
-                if (inProgress) th!!.progress else 0f,
+                if (inProgress) th?.progress ?: 0f else 0f,
                 Channel(-1, "${m.seriesName} · ${tx(R.string.ep_label, m.season, m.num)}", epUrl, h.logo, h.group),
                 m.seriesUrl, epUrl, m.season, m.num, h.group, maxOf(th?.last ?: 0L, cur?.second ?: 0L, h.last), h.logo
             )

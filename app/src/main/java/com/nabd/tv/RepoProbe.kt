@@ -41,7 +41,7 @@ fun Repo.probeStream(url: String): HealthRecord {
         val req = Request.Builder().url(url).header("User-Agent", httpUa).header("Range", "bytes=0-1023").build()
         c.newCall(req).execute().use { r ->
             val buf = ByteArray(64)
-            val n = if (r.isSuccessful) r.body!!.byteStream().read(buf) else 0
+            val n = if (r.isSuccessful) r.body?.byteStream()?.read(buf) ?: 0 else 0
             val ms = System.currentTimeMillis() - t0
             val kind = looksLike(buf, n)
             val good = r.isSuccessful && (kind == "HLS" || kind == "MPEG-TS" || kind == "بيانات")

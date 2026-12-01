@@ -223,7 +223,7 @@ fun PlayerSheet(
             Spacer(Modifier.height(10.dp))
 
             if (choice != null) {
-                val c = choice!!
+                val c = choice
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PlayerRoundButton("←", size = 36) { choice = null }

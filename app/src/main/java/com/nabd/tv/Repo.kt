@@ -239,7 +239,7 @@ class Repo(private val ctx: Context, val store: Store) {
                 throw e
             }
         }
-        val text: String = body!!
+        val text = body ?: return emptyList()
         val list = M3uParser.parse(text)
         if (list.isEmpty()) error(S(R.string.a_0b8880ec) + text.trim().take(150))
         cacheFile.writeText(text)

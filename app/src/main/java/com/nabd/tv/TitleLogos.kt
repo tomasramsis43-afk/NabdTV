@@ -205,7 +205,8 @@ object Logos {
     private fun getJson(url: String): JSONObject {
         http.newCall(Request.Builder().url(url).header("User-Agent", UA).build()).execute().use { r ->
             if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
-            return JSONObject(r.body!!.string())
+            val body = r.body ?: throw IOException("no response body")
+            return JSONObject(body.string())
         }
     }
 

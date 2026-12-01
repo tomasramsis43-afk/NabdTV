@@ -141,7 +141,7 @@ internal fun PlayerCore.buildActions(subPicker: ActivityResultLauncher<Array<Str
             setAudioTrack = { track ->
                 player.selectTrack(C.TRACK_TYPE_AUDIO, track); ui.tracksRev++
                 val saved = seriesKey != null && track.language.isNotBlank()
-                if (saved) store.setSeriesAudioLang(seriesKey!!, track.language)   // remembered for the next episodes
+                if (saved) seriesKey?.let { store.setSeriesAudioLang(it, track.language) }   // remembered for the next episodes
                 hud("🔊 ${track.label}" + if (saved) S(R.string.a_53712cf7) else "")
             },
             clearAudioOverride = {

@@ -28,7 +28,8 @@ object TmdbCharts {
     private fun getObj(url: String): JSONObject =
         http.newCall(Request.Builder().url(url).header("User-Agent", "NabdTV").build()).execute().use { r ->
             if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
-            JSONObject(r.body!!.string())
+            val body = r.body ?: throw IOException("no response body")
+            return JSONObject(body.string())
         }
 
     /** Blocking (call from IO). 3 pages (60 titles) per chart, in English and Arabic so both kinds of library titles match. */
