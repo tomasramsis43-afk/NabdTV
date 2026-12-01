@@ -32,4 +32,51 @@ class M3uParserFileTest {
         val g = tmp.newFile("garbage.m3u").apply { writeText("\u0000\u0001 not a playlist\n<html>\n") }
         assertEquals(0, M3uParser.parseFile(g).size)
     }
+
+    @Test fun ignoresOversizedLinesWithoutPairingTheirUrl() {
+        val huge = "#EXTINF:-1," + "x".repeat(M3uParser.MAX_LINE_CHARS + 100)
+        val parsed = M3uParser.parse(sequenceOf(huge, "http://h/orphan.ts", "#EXTINF:-1,Valid", "http://h/valid.ts"))
+        assertEquals(1, parsed.size)
+        assertEquals("Valid", parsed.single().name)
+    }
+
+    @Test fun capsChannelCountForUntrustedPlaylists() {
+        val lines = sequence {
+            repeat(4) { n ->
+                yield("#EXTINF:-1,Channel $n")
+                yield("http://h/$n.ts")
+            }
+        }
+        assertEquals(3, M3uParser.parse(lines, 3).size)
+    }
+
+    @Test fun parseFileDiscardsOversizedLineWithoutPairingNextUrl() {
+        val f = tmp.newFile("oversized.m3u")
+        f.bufferedWriter(Charsets.UTF_8).use { w ->
+            w.write("#EXTM3U\n")
+            w.write("#EXTINF:-1," + "x".repeat(M3uParser.MAX_LINE_CHARS + 100) + "\n")
+            w.write("http://h/orphan.ts\n")
+            w.write("#EXTINF:-1,Valid\nhttp://h/valid.ts\n")
+        }
+        val parsed = M3uParser.parseFile(f)
+        assertEquals(1, parsed.size)
+        assertEquals("Valid", parsed.single().name)
+    }
+
+    @Test fun skipsOverlongStreamUrlsInsteadOfTruncatingThem() {
+        val parsed = M3uParser.parse(sequenceOf(
+            "#EXTINF:-1,Long URL",
+            "http://h/" + "x".repeat(M3uParser.MAX_URL_CHARS)
+        ))
+        assertEquals(0, parsed.size)
+    }
+
+    @Test fun parseFileSupportsCarriageReturnLineEndings() {
+        val f = tmp.newFile("cr-only.m3u").apply {
+            writeText("#EXTM3U\r#EXTINF:-1,News\rhttp://h/news.ts\r", Charsets.UTF_8)
+        }
+        val parsed = M3uParser.parseFile(f)
+        assertEquals(1, parsed.size)
+        assertEquals("News", parsed.single().name)
+    }
 }
