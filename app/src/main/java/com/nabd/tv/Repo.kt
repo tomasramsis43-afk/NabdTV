@@ -202,18 +202,22 @@ class Repo(private val ctx: Context, val store: Store) {
     /** Xtream player_api.php (lighter and less blocked than get.php) → M3U text, including archive info. */
     private fun loadXtream(): String {
         val (base, user, pass) = xt() ?: error("Xtream login is not set")
-        val safeBase = base.take(2_048)
-        val safeUser = user.take(256)
-        val safePass = pass.take(256)
-        val extension = liveExt.take(16)
+        require(base.length <= 2_048 && user.length <= 256 && pass.length <= 256) {
+            "Xtream connection details exceed safe length limits"
+        }
+        require(liveExt.length <= 16) { "Stream extension exceeds safe length limit" }
+        val safeBase = base
+        val safeUser = user
+        val safePass = pass
+        val extension = liveExt
         val names = categories("get_live_categories")
         if (names.isNotEmpty()) setGroupOrder("live", names.values)
         val streams = JSONArray(api("get_live_streams"))
         val sb = StringBuilder("#EXTM3U\n")
         for (i in 0 until minOf(streams.length(), MAX_PROVIDER_ITEMS)) {
             val s = streams.getJSONObject(i)
-            val id = str(s, "stream_id").take(128)
-            if (id.isBlank()) continue
+            val id = str(s, "stream_id")
+            if (id.isBlank() || id.length > 128) continue
             val days = if (str(s, "tv_archive") == "1") str(s, "tv_archive_duration").toIntOrNull() ?: 0 else 0
             val entry = buildString {
                 append("#EXTINF:-1 tvg-id=\"").append(a(str(s, "epg_channel_id")))
@@ -308,7 +312,9 @@ class Repo(private val ctx: Context, val store: Store) {
         val sb = StringBuilder("#EXTM3U\n")
         for (i in 0 until minOf(arr.length(), MAX_PROVIDER_ITEMS)) {
             val s = arr.getJSONObject(i)
-            val u = url(s)?.take(8_192) ?: continue
+            val rawUrl = url(s) ?: continue
+            if (rawUrl.length > 8_192) continue
+            val u = rawUrl
             val rating = ratingOf(s).take(64)
             val logo = iconFields.firstOrNull { str(s, it).isNotBlank() }?.let { str(s, it) } ?: ""
             val entry = buildString {
