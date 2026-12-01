@@ -76,6 +76,7 @@ class AppDbMigrationTest {
         legacyHelper.close()
 
         val roomDb = Room.databaseBuilder(context, AppDb::class.java, databaseName)
+            .allowMainThreadQueries()
             .addMigrations(AppDb.MIGRATION_1_2)
             .build()
         val migrated = roomDb.openHelper.writableDatabase
