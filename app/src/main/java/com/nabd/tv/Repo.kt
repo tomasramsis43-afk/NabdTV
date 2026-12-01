@@ -145,12 +145,12 @@ class Repo(private val ctx: Context, val store: Store) {
     )
 
     /** GET with User-Agent rotation: many providers answer 403 to unknown apps. */
-    internal fun fetch(url: String): String {
+    internal fun fetch(url: String, maxBytes: Long = 32L * 1024 * 1024): String {
         var last = 0
         for (agent in agents) {
             val req = Request.Builder().url(url).header("User-Agent", agent).header("Accept", "*/*").build()
             http.newCall(req).execute().use { r ->
-                if (r.isSuccessful) { httpUa = agent; prefs.edit().putString("ua", agent).apply(); return (r.body ?: error("Empty response body")).readUtf8Limited(32L * 1024 * 1024) }
+                if (r.isSuccessful) { httpUa = agent; prefs.edit().putString("ua", agent).apply(); return (r.body ?: error("Empty response body")).readUtf8Limited(maxBytes) }
                 last = r.code
             }
             if (last != 401 && last != 403 && last != 429 && last != 456) break
@@ -162,16 +162,20 @@ class Repo(private val ctx: Context, val store: Store) {
 
     private fun a(x: String) = x.replace('"', '\'').replace('\n', ' ')
 
-    private fun api(action: String, extra: String = ""): String {
+    private fun api(action: String, extra: String = "", maxBytes: Long = XtreamLimits.MAX_RESPONSE_BYTES): String {
         val (b, u, p) = xt() ?: error("Xtream login is not set")
-        return fetch("$b/player_api.php?username=${Uri.encode(u)}&password=${Uri.encode(p)}&action=$action$extra")
+        return fetch("$b/player_api.php?username=${Uri.encode(u)}&password=${Uri.encode(p)}&action=$action$extra", maxBytes)
     }
 
     private fun categories(action: String): Map<String, String> {
         val m = LinkedHashMap<String, String>()
         try {
-            val c = JSONArray(api(action))
-            for (i in 0 until c.length()) c.getJSONObject(i).let { m[str(it, "category_id")] = str(it, "category_name") }
+            val c = JSONArray(api(action, maxBytes = XtreamLimits.MAX_CATEGORY_RESPONSE_BYTES))
+            for (i in 0 until minOf(c.length(), XtreamLimits.MAX_CATEGORY_COUNT)) c.getJSONObject(i).let {
+                val id = str(it, "category_id").take(XtreamLimits.MAX_ID_CHARS)
+                val name = str(it, "category_name").take(XtreamLimits.MAX_NAME_CHARS)
+                if (id.isNotBlank() && name.isNotBlank()) m[id] = name
+            }
         } catch (e: Exception) { Diag.note("Repo#1", e) }
         return m
     }
@@ -185,19 +189,22 @@ class Repo(private val ctx: Context, val store: Store) {
         if (names.isNotEmpty()) setGroupOrder("live", names.values)
         val streams = JSONArray(api("get_live_streams"))
         val sb = StringBuilder("#EXTM3U\n")
-        for (i in 0 until streams.length()) {
+        for (i in 0 until minOf(streams.length(), XtreamLimits.MAX_ITEM_COUNT)) {
             val s = streams.getJSONObject(i)
-            val id = str(s, "stream_id")
+            val id = str(s, "stream_id").take(XtreamLimits.MAX_ID_CHARS)
             if (id.isBlank()) continue
-            val days = if (str(s, "tv_archive") == "1") str(s, "tv_archive_duration").toIntOrNull() ?: 0 else 0
-            sb.append("#EXTINF:-1 tvg-id=\"").append(a(str(s, "epg_channel_id")))
-                .append("\" tvg-logo=\"").append(a(str(s, "stream_icon")))
-                .append("\" tvg-chno=\"").append(str(s, "num").toIntOrNull() ?: 0)
-                .append("\" catchup-days=\"").append(days)
-                .append("\" tn-added=\"").append(str(s, "added").toLongOrNull() ?: 0L)
-                .append("\" group-title=\"").append(a(names[str(s, "category_id")] ?: "Other"))
-                .append("\",").append(a(str(s, "name"))).append('\n')
-            sb.append("$base/live/$user/$pass/$id.$liveExt\n")
+            val days = if (str(s, "tv_archive") == "1") str(s, "tv_archive_duration").toIntOrNull()?.coerceIn(0, 3650) ?: 0 else 0
+            val record = buildString {
+                append("#EXTINF:-1 tvg-id=\"").append(a(str(s, "epg_channel_id").take(XtreamLimits.MAX_FIELD_CHARS)))
+                    .append("\" tvg-logo=\"").append(a(str(s, "stream_icon").take(XtreamLimits.MAX_FIELD_CHARS)))
+                    .append("\" tvg-chno=\"").append(str(s, "num").toIntOrNull() ?: 0)
+                    .append("\" catchup-days=\"").append(days)
+                    .append("\" tn-added=\"").append(str(s, "added").toLongOrNull() ?: 0L)
+                    .append("\" group-title=\"").append(a((names[str(s, "category_id")] ?: "Other").take(XtreamLimits.MAX_NAME_CHARS)))
+                    .append("\",").append(a(str(s, "name").take(XtreamLimits.MAX_NAME_CHARS))).append('\n')
+                append("$base/live/$user/$pass/$id.$liveExt\n")
+            }
+            XtreamLimits.appendRecord(sb, record)
         }
         return sb.toString()
     }
@@ -278,16 +285,19 @@ class Repo(private val ctx: Context, val store: Store) {
     private fun buildM3u(arr: JSONArray, names: Map<String, String>, icon: Any, url: (JSONObject) -> String?): String {
         val iconFields = if (icon is List<*>) icon.filterIsInstance<String>() else listOf(icon.toString())
         val sb = StringBuilder("#EXTM3U\n")
-        for (i in 0 until arr.length()) {
+        for (i in 0 until minOf(arr.length(), XtreamLimits.MAX_ITEM_COUNT)) {
             val s = arr.getJSONObject(i)
-            val u = url(s) ?: continue
-            val rating = ratingOf(s)
-            val logo = iconFields.firstOrNull { str(s, it).isNotBlank() }?.let { str(s, it) } ?: ""
-            sb.append("#EXTINF:-1 tvg-logo=\"").append(a(logo))
-                .append("\" tn-rating=\"").append(a(rating))
-                .append("\" tn-added=\"").append((str(s, "added").toLongOrNull() ?: str(s, "last_modified").toLongOrNull()) ?: 0L)
-                .append("\" group-title=\"").append(a(names[str(s, "category_id")] ?: "Other"))
-                .append("\",").append(a(str(s, "name"))).append('\n').append(u).append('\n')
+            val u = url(s)?.take(XtreamLimits.MAX_URL_CHARS) ?: continue
+            val rating = ratingOf(s).take(32)
+            val logo = iconFields.firstOrNull { str(s, it).isNotBlank() }?.let { str(s, it).take(XtreamLimits.MAX_FIELD_CHARS) } ?: ""
+            val record = buildString {
+                append("#EXTINF:-1 tvg-logo=\"").append(a(logo))
+                    .append("\" tn-rating=\"").append(a(rating))
+                    .append("\" tn-added=\"").append((str(s, "added").toLongOrNull() ?: str(s, "last_modified").toLongOrNull()) ?: 0L)
+                    .append("\" group-title=\"").append(a((names[str(s, "category_id")] ?: "Other").take(XtreamLimits.MAX_NAME_CHARS)))
+                    .append("\",").append(a(str(s, "name").take(XtreamLimits.MAX_NAME_CHARS))).append('\n').append(u).append('\n')
+            }
+            XtreamLimits.appendRecord(sb, record)
         }
         return sb.toString()
     }
@@ -329,23 +339,27 @@ class Repo(private val ctx: Context, val store: Store) {
 
     suspend fun loadEpisodes(seriesId: Int): List<Episode> = withContext(Dispatchers.IO) {
         val (b, u, p) = xt() ?: return@withContext emptyList()
-        val eps = JSONObject(api("get_series_info", "&series_id=$seriesId")).optJSONObject("episodes")
+        val eps = JSONObject(api("get_series_info", "&series_id=$seriesId", XtreamLimits.MAX_EPISODE_RESPONSE_BYTES)).optJSONObject("episodes")
             ?: return@withContext emptyList()
         val out = ArrayList<Episode>()
-        for (k in eps.keys()) {
+        var accepted = 0
+        val seasonKeys = eps.keys().asSequence().take(XtreamLimits.MAX_SEASON_COUNT).toList()
+        for (k in seasonKeys) {
             val arr = eps.optJSONArray(k) ?: continue
             for (i in 0 until arr.length()) {
+                if (accepted >= XtreamLimits.MAX_EPISODE_COUNT) break
                 val e = arr.getJSONObject(i)
-                val id = str(e, "id")
+                val id = str(e, "id").take(XtreamLimits.MAX_ID_CHARS)
                 if (id.isBlank()) continue
-                val ext = str(e, "container_extension").ifBlank { "mp4" }
+                val ext = str(e, "container_extension").take(12).ifBlank { "mp4" }
                 val info = e.optJSONObject("info")
                 out += Episode(
                     k.toIntOrNull() ?: 0, str(e, "episode_num").toIntOrNull() ?: (i + 1),
-                    str(e, "title"), "$b/series/$u/$p/$id.$ext",
-                    info?.let { str(it, "plot") } ?: "",
-                    info?.let { str(it, "movie_image").ifBlank { null } }
+                    str(e, "title").take(XtreamLimits.MAX_NAME_CHARS), "$b/series/$u/$p/$id.$ext",
+                    info?.let { str(it, "plot").take(XtreamLimits.MAX_FIELD_CHARS) } ?: "",
+                    info?.let { str(it, "movie_image").take(XtreamLimits.MAX_FIELD_CHARS).ifBlank { null } }
                 )
+                accepted++
             }
         }
         out.sortedWith(compareBy({ it.season }, { it.num }))
