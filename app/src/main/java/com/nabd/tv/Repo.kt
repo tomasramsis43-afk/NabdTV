@@ -166,7 +166,7 @@ class Repo(private val ctx: Context, val store: Store) {
 
     internal fun str(o: JSONObject, k: String) = if (o.isNull(k)) "" else o.optString(k)
 
-    private fun a(x: String) = x.replace('"', '\'').replace('\n', ' ')
+    private fun a(x: String) = XtreamLimits.sanitizeAttribute(x)
 
     private fun api(action: String, extra: String = "", maxBytes: Long = XtreamLimits.MAX_RESPONSE_BYTES): String {
         val (b, u, p) = xt() ?: error("Xtream login is not set")
