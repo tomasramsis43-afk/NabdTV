@@ -1,0 +1,41 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "4b4fe6f2275b6db818d60ea08ad51655",
+    "entities": [
+      {
+        "tableName": "items",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`pk` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `idx` INTEGER NOT NULL, `name` TEXT NOT NULL, `norm` TEXT NOT NULL, `normGrp` TEXT NOT NULL, `grp` TEXT NOT NULL, `url` TEXT NOT NULL, `logo` TEXT, `tvgId` TEXT, `archiveDays` INTEGER NOT NULL, `catchupSource` TEXT, `number` INTEGER NOT NULL, `rating` TEXT, `added` INTEGER NOT NULL)",
+        "fields": [
+          {"fieldPath":"pk","columnName":"pk","affinity":"INTEGER","notNull":true},
+          {"fieldPath":"kind","columnName":"kind","affinity":"TEXT","notNull":true},
+          {"fieldPath":"idx","columnName":"idx","affinity":"INTEGER","notNull":true},
+          {"fieldPath":"name","columnName":"name","affinity":"TEXT","notNull":true},
+          {"fieldPath":"norm","columnName":"norm","affinity":"TEXT","notNull":true},
+          {"fieldPath":"normGrp","columnName":"normGrp","affinity":"TEXT","notNull":true},
+          {"fieldPath":"grp","columnName":"grp","affinity":"TEXT","notNull":true},
+          {"fieldPath":"url","columnName":"url","affinity":"TEXT","notNull":true},
+          {"fieldPath":"logo","columnName":"logo","affinity":"TEXT","notNull":false},
+          {"fieldPath":"tvgId","columnName":"tvgId","affinity":"TEXT","notNull":false},
+          {"fieldPath":"archiveDays","columnName":"archiveDays","affinity":"INTEGER","notNull":true},
+          {"fieldPath":"catchupSource","columnName":"catchupSource","affinity":"TEXT","notNull":false},
+          {"fieldPath":"number","columnName":"number","affinity":"INTEGER","notNull":true},
+          {"fieldPath":"rating","columnName":"rating","affinity":"TEXT","notNull":false},
+          {"fieldPath":"added","columnName":"added","affinity":"INTEGER","notNull":true}
+        ],
+        "primaryKey": {"autoGenerate":true,"columnNames":["pk"]},
+        "indices": [
+          {"name":"index_items_kind","unique":false,"columnNames":["kind"],"orders":[],"createSql":"CREATE INDEX IF NOT EXISTS `index_items_kind` ON `${TABLE_NAME}` (`kind`)"},
+          {"name":"index_items_norm","unique":false,"columnNames":["norm"],"orders":[],"createSql":"CREATE INDEX IF NOT EXISTS `index_items_norm` ON `${TABLE_NAME}` (`norm`)"}
+        ],
+        "foreignKeys": []
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4b4fe6f2275b6db818d60ea08ad51655')"
+    ]
+  }
+}
