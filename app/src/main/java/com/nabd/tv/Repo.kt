@@ -150,7 +150,7 @@ class Repo(private val ctx: Context, val store: Store) {
         for (agent in agents) {
             val req = Request.Builder().url(url).header("User-Agent", agent).header("Accept", "*/*").build()
             http.newCall(req).execute().use { r ->
-                if (r.isSuccessful) { httpUa = agent; prefs.edit().putString("ua", agent).apply(); return (r.body ?: error("Empty response body")).readUtf8Limited(8L * 1024 * 1024) }
+                if (r.isSuccessful) { httpUa = agent; prefs.edit().putString("ua", agent).apply(); return (r.body ?: error("Empty response body")).readUtf8Limited(32L * 1024 * 1024) }
                 last = r.code
             }
             if (last != 401 && last != 403 && last != 429 && last != 456) break
