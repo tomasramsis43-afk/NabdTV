@@ -50,4 +50,17 @@ class M3uParserFileTest {
         }
         assertEquals(M3uParser.MAX_CHANNELS, M3uParser.parse(lines).size)
     }
+
+    @Test fun parseFileDiscardsOversizedLineWithoutPairingNextUrl() {
+        val f = tmp.newFile("oversized.m3u")
+        f.bufferedWriter(Charsets.UTF_8).use { w ->
+            w.write("#EXTM3U\\n")
+            w.write("#EXTINF:-1," + "x".repeat(M3uParser.MAX_LINE_CHARS + 100) + "\\n")
+            w.write("http://h/orphan.ts\\n")
+            w.write("#EXTINF:-1,Valid\\nhttp://h/valid.ts\\n")
+        }
+        val parsed = M3uParser.parseFile(f)
+        assertEquals(1, parsed.size)
+        assertEquals("Valid", parsed.single().name)
+    }
 }
