@@ -1,8 +1,12 @@
 package com.nabd.tv
 
 object M3uParser {
-    private val attr = Regex("""([\w-]+)="([^"]*)"""")
+    private val attr = Regex("""([\\w-]+)="([^"]*)"""")
     private val headerEpg = Regex("""url-tvg="([^"]+)"""")
+
+    // Keep malformed or hostile playlists from creating unbounded strings or channel objects.
+    internal const val MAX_LINE_CHARS = 64 * 1024
+    internal const val MAX_CHANNELS = 100_000
 
     fun epgFromHeader(text: String): String? =
         headerEpg.find(text.take(2000))?.groupValues?.get(1)?.split(',')?.firstOrNull()?.trim()
@@ -24,6 +28,10 @@ object M3uParser {
     /** Reads a playlist file line by line, so a huge cached list is never held in memory as one String. */
     fun parseFile(file: java.io.File): List<Channel> = file.useLines(Charsets.UTF_8) { parse(it) }
 
+    /**
+     * Parses at most [MAX_CHANNELS] channels and ignores oversized lines. The limits are deliberately
+     * high enough for large legitimate IPTV playlists while bounding per-line and aggregate allocations.
+     */
     fun parse(lines: Sequence<String>): List<Channel> {
         val out = ArrayList<Channel>(2048)
         var name = ""
@@ -36,7 +44,14 @@ object M3uParser {
         var rating: String? = null
         var added = 0L
         var pending = false
-        lines.forEach { raw ->
+        val iterator = lines.iterator()
+        while (iterator.hasNext() && out.size < MAX_CHANNELS) {
+            val raw = iterator.next()
+            if (raw.length > MAX_LINE_CHARS) {
+                // An oversized metadata line must not leave a stale EXTINF pending for a later URL.
+                if (raw.startsWith("#EXTINF")) pending = false
+                continue
+            }
             val line = raw.trim()
             when {
                 line.startsWith("#EXTINF") -> {
