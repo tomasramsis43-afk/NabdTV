@@ -1,5 +1,7 @@
 package com.nabd.tv
 
+import android.annotation.SuppressLint
+
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
@@ -98,6 +100,8 @@ class MainActivity : ComponentActivity() {
      * BackHandlers, so Back appeared dead — especially inside the player menus. Translate them to the
      * normal Back dispatcher. Backspace/Delete are only translated in the player so text fields keep working.
      */
+    // Intentional Activity override: translate remote-specific Back keys into Android Back handling.
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_UP) {
             val backLike = event.keyCode == KeyEvent.KEYCODE_ESCAPE ||
