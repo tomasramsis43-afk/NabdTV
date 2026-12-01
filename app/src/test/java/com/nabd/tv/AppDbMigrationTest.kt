@@ -61,19 +61,19 @@ class AppDbMigrationTest {
             })
             .build()
 
-        FrameworkSQLiteOpenHelperFactory().create(legacyConfig).use { helper ->
-            helper.writableDatabase.execSQL(
-                """
-                INSERT INTO items (
-                    kind, idx, name, norm, normGrp, grp, url, logo, tvgId,
-                    archiveDays, catchupSource, number, rating
-                ) VALUES (
-                    'live', 7, 'Example channel', 'example channel', 'other', 'Other',
-                    'https://example.test/live/7.ts', NULL, NULL, 0, NULL, 7, NULL
-                )
-                """.trimIndent()
+        val legacyHelper = FrameworkSQLiteOpenHelperFactory().create(legacyConfig)
+        legacyHelper.writableDatabase.execSQL(
+            """
+            INSERT INTO items (
+                kind, idx, name, norm, normGrp, grp, url, logo, tvgId,
+                archiveDays, catchupSource, number, rating
+            ) VALUES (
+                'live', 7, 'Example channel', 'example channel', 'other', 'Other',
+                'https://example.test/live/7.ts', NULL, NULL, 0, NULL, 7, NULL
             )
-        }
+            """.trimIndent()
+        )
+        legacyHelper.close()
 
         val roomDb = Room.databaseBuilder(context, AppDb::class.java, databaseName)
             .addMigrations(AppDb.MIGRATION_1_2)
