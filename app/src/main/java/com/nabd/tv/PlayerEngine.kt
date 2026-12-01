@@ -35,7 +35,7 @@ object AudioDelayBus {
 /**
  * Shifts PCM audio by a configurable number of milliseconds.
  * Positive values insert silence (audio becomes later); negative values drop frames (audio becomes earlier).
- * A new value is applied once, at the next audio buffer, and again after every seek/flush.
+ * A new value starts at the next PCM buffer; negative offsets continue dropping frames across buffers. The saved offset is reapplied after a seek/flush.
  */
 @UnstableApi
 class AudioDelayProcessor : BaseAudioProcessor() {
