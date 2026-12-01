@@ -24,6 +24,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
 import java.security.SecureRandom
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Tiny LAN web server: the TV shows a QR, the phone opens the page and sends the login details. */
 class PairingServer(private val onReceived: (Map<String, String>) -> Unit) {
@@ -127,7 +128,7 @@ class PairingServer(private val onReceived: (Map<String, String>) -> Unit) {
             out.write(("HTTP/1.1 $code\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store, max-age=0\r\nPragma: no-cache\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray())
             out.write(bytes); out.flush()
         }
-        val expectedHost = "${s.inetAddress.hostAddress}:${s.localPort}"
+        val expectedHost = "${s.localAddress.hostAddress}:${s.localPort}"
         if (System.currentTimeMillis() > expiresAt || consumed.get()) {
             send("410 Gone", "This pairing link has expired. Generate a new QR code on the TV.")
             return
@@ -144,7 +145,7 @@ class PairingServer(private val onReceived: (Map<String, String>) -> Unit) {
         when (parts[0]) {
             "POST" -> {
                 val expectedOrigin = "http://$expectedHost"
-                if (origin != null && !origin.equals(expectedOrigin, ignoreCase = true)) {
+                if (origin.isNullOrBlank() || !origin.equals(expectedOrigin, ignoreCase = true)) {
                     send("403 Forbidden", "Forbidden"); return
                 }
                 if (contentType != "application/x-www-form-urlencoded" || len !in 1..MAX_BODY_BYTES) {
