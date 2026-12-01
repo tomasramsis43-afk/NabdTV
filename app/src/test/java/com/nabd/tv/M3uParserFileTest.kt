@@ -57,7 +57,7 @@ class M3uParserFileTest {
             w.write("#EXTM3U\n")
             w.write("#EXTINF:-1," + "x".repeat(M3uParser.MAX_LINE_CHARS + 100) + "\n")
             w.write("http://h/orphan.ts\n")
-            w.write("#EXTINF:-1,Valid\\nhttp://h/valid.ts\\n")
+            w.write("#EXTINF:-1,Valid\nhttp://h/valid.ts\n")
         }
         val parsed = M3uParser.parseFile(f)
         assertEquals(1, parsed.size)
