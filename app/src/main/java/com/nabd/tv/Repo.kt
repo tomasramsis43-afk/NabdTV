@@ -134,7 +134,13 @@ class Repo(private val ctx: Context, val store: Store) {
 
     internal fun xt(): Triple<String, String, String>? {
         val p = xtream.split("\n")
-        return if (p.size == 3) Triple(p[0], p[1], p[2]) else null
+        if (p.size != 3) return null
+        val (base, user, pass) = p
+        if (!XtreamLimits.isSafeProviderBase(base) ||
+            !XtreamLimits.isSafeCredential(user) ||
+            !XtreamLimits.isSafeCredential(pass)
+        ) return null
+        return Triple(base.trimEnd('/'), user, pass)
     }
 
     private val agents = listOf(
@@ -185,7 +191,8 @@ class Repo(private val ctx: Context, val store: Store) {
 
     /** Xtream player_api.php (lighter and less blocked than get.php) → M3U text, including archive info. */
     private fun loadXtream(): String {
-        val (base, user, pass) = xt() ?: error("Xtream login is not set")
+        val (base, user, pass) = xt() ?: error("Xtream login is missing or exceeds safe limits")
+        val extension = XtreamLimits.safeExtension(liveExt)
         val names = categories("get_live_categories")
         if (names.isNotEmpty()) setGroupOrder("live", names.values)
         val streams = JSONArray(api("get_live_streams"))
