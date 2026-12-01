@@ -7,6 +7,9 @@ object M3uParser {
     // Keep malformed or hostile playlists from creating unbounded strings or channel objects.
     internal const val MAX_LINE_CHARS = 64 * 1024
     internal const val MAX_CHANNELS = 100_000
+    internal const val MAX_FILE_BYTES = 128L * 1024L * 1024L
+    internal const val MAX_TOTAL_CHARS = 128L * 1024L * 1024L
+    private val oversizedLine = " ".repeat(MAX_LINE_CHARS + 1)
 
     fun epgFromHeader(text: String): String? =
         headerEpg.find(text.take(2000))?.groupValues?.get(1)?.split(',')?.firstOrNull()?.trim()
@@ -25,8 +28,33 @@ object M3uParser {
 
     fun parse(text: String): List<Channel> = parse(text.lineSequence())
 
-    /** Reads a playlist file line by line, so a huge cached list is never held in memory as one String. */
-    fun parseFile(file: java.io.File): List<Channel> = file.useLines(Charsets.UTF_8) { parse(it) }
+    /**
+     * Reads a playlist file with bounded line allocation. A single malicious multi-megabyte line is discarded
+     * while it is being read instead of first being allocated by BufferedReader.readLine().
+     */
+    fun parseFile(file: java.io.File): List<Channel> {
+        if (!file.isFile || file.length() > MAX_FILE_BYTES) return emptyList()
+        return file.bufferedReader(Charsets.UTF_8).use { reader ->
+            parse(sequence {
+                while (true) {
+                    val line = StringBuilder()
+                    var tooLong = false
+                    var sawChar = false
+                    var eof = false
+                    while (true) {
+                        val ch = reader.read()
+                        if (ch < 0) { eof = true; break }
+                        if (ch == '\n'.code) break
+                        sawChar = true
+                        if (line.length < MAX_LINE_CHARS) line.append(ch.toChar()) else tooLong = true
+                    }
+                    if (eof && !sawChar && line.isEmpty()) break
+                    yield(if (tooLong) oversizedLine else line.toString())
+                    if (eof) break
+                }
+            })
+        }
+    }
 
     /**
      * Parses at most [MAX_CHANNELS] channels and ignores oversized lines. The limits are deliberately
@@ -44,12 +72,15 @@ object M3uParser {
         var rating: String? = null
         var added = 0L
         var pending = false
+        var totalChars = 0L
         val iterator = lines.iterator()
-        while (iterator.hasNext() && out.size < MAX_CHANNELS) {
+        while (iterator.hasNext() && out.size < MAX_CHANNELS && totalChars < MAX_TOTAL_CHARS) {
             val raw = iterator.next()
+            totalChars += raw.length.toLong()
+            if (totalChars > MAX_TOTAL_CHARS) break
             if (raw.length > MAX_LINE_CHARS) {
-                // An oversized metadata line must not leave a stale EXTINF pending for a later URL.
-                if (raw.startsWith("#EXTINF")) pending = false
+                // Never pair a later URL with metadata from a discarded oversized line.
+                pending = false
                 continue
             }
             val line = raw.trim()
