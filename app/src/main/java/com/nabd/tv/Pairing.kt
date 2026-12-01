@@ -29,14 +29,29 @@ import java.security.SecureRandom
 class PairingServer(private val onReceived: (Map<String, String>) -> Unit) {
     @Volatile private var badRequests = 0
     @Volatile private var server: ServerSocket? = null
-    private val token = SecureRandom().let { r -> (1..12).map { "abcdefghjkmnpqrstuvwxyz23456789"[r.nextInt(31)] }.joinToString("") }
+    @Volatile private var token = ""
+    @Volatile private var expiresAt = 0L
+    private val consumed = AtomicBoolean(false)
+
+    private companion object {
+        const val PAIRING_TTL_MS = 5 * 60 * 1000L
+        const val MAX_BAD_REQUESTS = 5
+        const val MAX_BODY_BYTES = 8192
+    }
 
     /** Address the phone should open, or null when the device has no LAN address. */
     var url: String? = null; private set
 
+    private fun newToken(): String = ByteArray(24).also { SecureRandom().nextBytes(it) }
+        .joinToString("") { "%02x".format(it) }
+
     fun start(): String? {
         stop()
         val ip = lanAddress() ?: return null
+        token = newToken()
+        expiresAt = System.currentTimeMillis() + PAIRING_TTL_MS
+        consumed.set(false)
+        badRequests = 0
         val ss = (8765..8775).firstNotNullOfOrNull { port -> runCatching { ServerSocket(port, 4, InetAddress.getByName(ip)) }.getOrNull() } ?: return null
         server = ss
         url = "http://$ip:${ss.localPort}/$token"
@@ -50,7 +65,14 @@ class PairingServer(private val onReceived: (Map<String, String>) -> Unit) {
         return url
     }
 
-    fun stop() { runCatching { server?.close() }; server = null; url = null }
+    fun stop() {
+        runCatching { server?.close() }
+        server = null
+        url = null
+        token = ""
+        expiresAt = 0L
+        consumed.set(true)
+    }
 
     private fun lanAddress(): String? = runCatching {
         NetworkInterface.getNetworkInterfaces().toList()
@@ -78,41 +100,82 @@ class PairingServer(private val onReceived: (Map<String, String>) -> Unit) {
         val input = s.getInputStream().buffered()
         val first = readLine(input, deadline) ?: return
         val parts = first.split(' ')
-        if (parts.size < 2) return
-        var len = 0
+        if (parts.size != 3 || parts[2] !in setOf("HTTP/1.0", "HTTP/1.1")) return
+        var len = -1
+        var host = ""
+        var origin: String? = null
+        var contentType = ""
+        var transferEncoding = ""
         while (true) {
-            val h = readLine(input, deadline) ?: break
+            val h = readLine(input, deadline) ?: return
             if (h.isEmpty()) break
-            if (h.startsWith("content-length:", ignoreCase = true)) len = h.substringAfter(':').trim().toIntOrNull() ?: 0
+            when {
+                h.startsWith("content-length:", ignoreCase = true) -> {
+                    if (len != -1) return
+                    len = h.substringAfter(':').trim().toIntOrNull() ?: return
+                }
+                h.startsWith("host:", ignoreCase = true) -> host = h.substringAfter(':').trim()
+                h.startsWith("origin:", ignoreCase = true) -> origin = h.substringAfter(':').trim()
+                h.startsWith("content-type:", ignoreCase = true) -> contentType = h.substringAfter(':').trim().substringBefore(';').lowercase()
+                h.startsWith("transfer-encoding:", ignoreCase = true) -> transferEncoding = h.substringAfter(':').trim().lowercase()
+            }
         }
         val path = parts[1].substringBefore('?')
         val out = s.getOutputStream()
         fun send(code: String, body: String) {
             val bytes = body.toByteArray()
-            out.write("HTTP/1.1 $code\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+            out.write(("HTTP/1.1 $code\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store, max-age=0\r\nPragma: no-cache\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray())
             out.write(bytes); out.flush()
+        }
+        val expectedHost = "${s.inetAddress.hostAddress}:${s.localPort}"
+        if (System.currentTimeMillis() > expiresAt || consumed.get()) {
+            send("410 Gone", "This pairing link has expired. Generate a new QR code on the TV.")
+            return
+        }
+        if (host.isBlank() || !host.equals(expectedHost, ignoreCase = true) || transferEncoding.isNotBlank()) {
+            send("400 Bad Request", "Invalid request")
+            return
         }
         if (path != "/$token") {
             send("404 Not Found", "404")
-            // The token is the only secret: stop listening after too many wrong guesses.
-            if (++badRequests >= 10) stop()
+            if (++badRequests >= MAX_BAD_REQUESTS) stop()
             return
         }
-        if (parts[0] == "POST") {
-            if (len <= 0 || len > 8192) { send("400 Bad Request", "400"); return }
-            val buf = ByteArray(len)
-            var n = 0
-            while (n < len) {
-                if (System.currentTimeMillis() > deadline) return
-                val r = input.read(buf, n, len - n); if (r < 0) break; n += r
+        when (parts[0]) {
+            "POST" -> {
+                val expectedOrigin = "http://$expectedHost"
+                if (origin != null && !origin.equals(expectedOrigin, ignoreCase = true)) {
+                    send("403 Forbidden", "Forbidden"); return
+                }
+                if (contentType != "application/x-www-form-urlencoded" || len !in 1..MAX_BODY_BYTES) {
+                    send("400 Bad Request", "Invalid form"); return
+                }
+                val buf = ByteArray(len)
+                var n = 0
+                while (n < len) {
+                    if (System.currentTimeMillis() > deadline) return
+                    val r = input.read(buf, n, len - n); if (r < 0) break; n += r
+                }
+                if (n != len || System.currentTimeMillis() > expiresAt || !consumed.compareAndSet(false, true)) {
+                    send("410 Gone", "This pairing link has expired or was already used."); return
+                }
+                val fields = runCatching {
+                    String(buf, Charsets.UTF_8).split('&').take(8).mapNotNull {
+                        val kv = it.split('=', limit = 2)
+                        if (kv.size == 2) URLDecoder.decode(kv[0], "UTF-8") to URLDecoder.decode(kv[1], "UTF-8").trim() else null
+                    }.toMap()
+                }.getOrElse { send("400 Bad Request", "Invalid form"); stop(); return }
+                val allowed = setOf("t", "host", "user", "pass", "url")
+                if (fields.keys.any { it !in allowed } || fields.values.any { it.length > 4096 }) {
+                    send("400 Bad Request", "Invalid form"); stop(); return
+                }
+                send("200 OK", page(S(R.string.x_pair_sent_title), "<p>${S(R.string.x_pair_sent_body)}</p>"))
+                runCatching { onReceived(fields) }
+                stop()
             }
-            val fields = String(buf, 0, n).split('&').mapNotNull {
-                val kv = it.split('=', limit = 2)
-                if (kv.size == 2) URLDecoder.decode(kv[0], "UTF-8") to URLDecoder.decode(kv[1], "UTF-8").trim() else null
-            }.toMap()
-            send("200 OK", page(S(R.string.x_pair_sent_title), "<p>${S(R.string.x_pair_sent_body)}</p>"))
-            onReceived(fields)
-        } else send("200 OK", form())
+            "GET" -> send("200 OK", form())
+            else -> send("405 Method Not Allowed", "Method not allowed")
+        }
     }
 
     private fun page(title: String, body: String) = """<!doctype html><html dir="${if (Lang.rtl) "rtl" else "ltr"}" lang="${Lang.code}"><head><meta charset="utf-8">
