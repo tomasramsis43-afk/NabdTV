@@ -17,6 +17,7 @@ class XtreamLimitsTest {
     @Test fun boundsProviderBaseAndCredentials() {
         org.junit.Assert.assertTrue(XtreamLimits.isSafeProviderBase("https://provider.example:8080"))
         org.junit.Assert.assertFalse(XtreamLimits.isSafeProviderBase("file:///etc/passwd"))
+        org.junit.Assert.assertFalse(XtreamLimits.isSafeProviderBase("https://"))
         org.junit.Assert.assertFalse(XtreamLimits.isSafeProviderBase("https://provider.example/\nmalicious"))
         org.junit.Assert.assertFalse(XtreamLimits.isSafeProviderBase("https://" + "a".repeat(XtreamLimits.MAX_PROVIDER_BASE_CHARS)))
 
