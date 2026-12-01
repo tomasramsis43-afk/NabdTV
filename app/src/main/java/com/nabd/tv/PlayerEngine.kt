@@ -129,13 +129,15 @@ class NabdRenderersFactory(
     }
 
     /** Attach the configured PCM processor to Media3's actual audio output pipeline. */
+    @Suppress("UNUSED_PARAMETER")
     override fun buildAudioSink(
         context: Context,
         enableFloatOutput: Boolean,
         enableAudioOutputPlaybackParams: Boolean
     ): AudioSink = DefaultAudioSink.Builder(context)
         .setAudioProcessors(arrayOf(delay))
-        .setEnableFloatOutput(enableFloatOutput)
+        // Float output bypasses PCM audio processing; keep it disabled so the sync processor is active.
+        .setEnableFloatOutput(false)
         .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
         .build()
 }
