@@ -23,8 +23,12 @@ internal const val MAX_GENERATED_PLAYLIST_CHARS = 32 * 1024 * 1024
 internal const val MAX_PROVIDER_FIELD_CHARS = 4_096
 
 /** Append a complete playlist entry or leave the builder unchanged when it would exceed the cap. */
-internal fun appendPlaylistEntry(out: StringBuilder, entry: String): Boolean {
-    if (out.length.toLong() + entry.length > MAX_GENERATED_PLAYLIST_CHARS) return false
+internal fun appendPlaylistEntry(
+    out: StringBuilder,
+    entry: String,
+    maxChars: Int = MAX_GENERATED_PLAYLIST_CHARS
+): Boolean {
+    if (maxChars < 0 || out.length.toLong() + entry.length > maxChars) return false
     out.append(entry)
     return true
 }
