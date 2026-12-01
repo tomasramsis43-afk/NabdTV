@@ -1,0 +1,63 @@
+package com.nabd.tv
+
+import androidx.media3.common.C
+import androidx.media3.common.audio.AudioProcessor
+import java.nio.ByteBuffer
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AudioDelayProcessorTest {
+    private fun processor(offsetMs: Int): AudioDelayProcessor {
+        AudioDelayBus.ms = offsetMs
+        return AudioDelayProcessor().apply {
+            configure(AudioProcessor.AudioFormat(1_000, 2, C.ENCODING_PCM_16BIT))
+            flush()
+        }
+    }
+
+    private fun outputBytes(processor: AudioDelayProcessor): ByteArray {
+        val output = processor.output
+        return ByteArray(output.remaining()).also { output.get(it) }
+    }
+
+    @Test fun positiveOffsetInsertsSilenceAtStreamStart() {
+        try {
+            val processor = processor(2)
+            processor.queueInput(ByteBuffer.wrap(byteArrayOf(1, 2, 3, 4)))
+            assertArrayEquals(
+                byteArrayOf(0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4),
+                outputBytes(processor)
+            )
+        } finally {
+            AudioDelayBus.ms = 0
+        }
+    }
+
+    @Test fun negativeOffsetDropsFramesAcrossMultipleBuffers() {
+        try {
+            val processor = processor(-2)
+            processor.queueInput(ByteBuffer.wrap(byteArrayOf(1, 2, 3, 4)))
+            assertEquals(0, outputBytes(processor).size)
+
+            processor.queueInput(ByteBuffer.wrap(byteArrayOf(5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)))
+            assertArrayEquals(byteArrayOf(9, 10, 11, 12, 13, 14, 15, 16), outputBytes(processor))
+        } finally {
+            AudioDelayBus.ms = 0
+        }
+    }
+
+    @Test fun offsetIsReappliedAfterFlush() {
+        try {
+            val processor = processor(1)
+            processor.queueInput(ByteBuffer.wrap(byteArrayOf(1, 2, 3, 4)))
+            assertEquals(8, outputBytes(processor).size)
+
+            processor.flush()
+            processor.queueInput(ByteBuffer.wrap(byteArrayOf(5, 6, 7, 8)))
+            assertEquals(8, outputBytes(processor).size)
+        } finally {
+            AudioDelayBus.ms = 0
+        }
+    }
+}

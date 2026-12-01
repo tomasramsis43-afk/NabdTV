@@ -35,48 +35,61 @@ object AudioDelayBus {
 /**
  * Shifts PCM audio by a configurable number of milliseconds.
  * Positive values insert silence (audio becomes later); negative values drop frames (audio becomes earlier).
- * A new value is applied once, at the next audio buffer, and again after every seek/flush.
+ * A new value starts at the next PCM buffer; negative offsets continue dropping frames across buffers. The saved offset is reapplied after a seek/flush.
  */
 @UnstableApi
 class AudioDelayProcessor : BaseAudioProcessor() {
     private var sampleRate = 48_000
     private var bytesPerFrame = 4
-    private var appliedMs = 0
-    private var logged = false
+    private var requestedMs = 0
+    private var pendingOffsetFrames = 0L
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         sampleRate = inputAudioFormat.sampleRate.coerceAtLeast(1)
         bytesPerFrame = inputAudioFormat.bytesPerFrame.coerceAtLeast(1)
-        appliedMs = AudioDelayBus.ms
-        logged = false
+        // Re-apply the configured offset at the beginning of a new stream.
+        requestedMs = 0
+        pendingOffsetFrames = 0L
         return inputAudioFormat
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
-        val target = AudioDelayBus.ms
-        val deltaMs = target - appliedMs
-        if (deltaMs != 0) {
-            appliedMs = target
-            val frames = (abs(deltaMs).toLong() * sampleRate / 1000L).toInt()
-            val bytes = (frames.toLong() * bytesPerFrame).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-            if (deltaMs > 0 && bytes > 0) {
-                // Insert silence before this buffer.
-                val remaining = inputBuffer.remaining()
-                val out = replaceOutputBuffer(bytes + remaining)
-                repeat(bytes) { out.put(0) }
-                out.put(inputBuffer)
-                out.flip()
-                inputBuffer.position(inputBuffer.limit())
-                return
-            } else if (deltaMs < 0 && bytes > 0) {
-                // Drop the first frames of this buffer.
-                val drop = (bytes / bytesPerFrame * bytesPerFrame).coerceAtMost(inputBuffer.remaining())
-                inputBuffer.position(inputBuffer.position() + drop)
-                appliedMs = target
-            }
+        val targetMs = AudioDelayBus.ms.coerceIn(-2_000, 2_000)
+        if (targetMs != requestedMs) {
+            pendingOffsetFrames += (targetMs - requestedMs).toLong() * sampleRate / 1_000L
+            requestedMs = targetMs
         }
+
+        if (pendingOffsetFrames > 0L) {
+            // Positive offset: insert silence before the next PCM buffer.
+            val silenceBytes = (pendingOffsetFrames * bytesPerFrame)
+                .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            val totalBytes = silenceBytes.toLong() + inputBuffer.remaining()
+            check(totalBytes <= Int.MAX_VALUE) { "Audio delay buffer is too large" }
+            val out = replaceOutputBuffer(totalBytes.toInt())
+            val zeros = ByteArray(8 * 1024)
+            var remainingSilence = silenceBytes
+            while (remainingSilence > 0) {
+                val count = minOf(remainingSilence, zeros.size)
+                out.put(zeros, 0, count)
+                remainingSilence -= count
+            }
+            out.put(inputBuffer)
+            out.flip()
+            pendingOffsetFrames = 0L
+            return
+        }
+
+        if (pendingOffsetFrames < 0L) {
+            // Negative offset: drop whole PCM frames across as many buffers as necessary.
+            val availableFrames = (inputBuffer.remaining() / bytesPerFrame).toLong()
+            val dropFrames = minOf(-pendingOffsetFrames, availableFrames)
+            val dropBytes = (dropFrames * bytesPerFrame).toInt()
+            inputBuffer.position(inputBuffer.position() + dropBytes)
+            pendingOffsetFrames += dropFrames
+        }
+
         if (!inputBuffer.hasRemaining()) {
-            if (!logged) { logged = true }
             replaceOutputBuffer(0)
             return
         }
@@ -86,7 +99,9 @@ class AudioDelayProcessor : BaseAudioProcessor() {
     }
 
     override fun onFlush() {
-        appliedMs = AudioDelayBus.ms
+        // A seek/flush starts a new audio timeline, so re-apply the saved offset.
+        requestedMs = 0
+        pendingOffsetFrames = 0L
     }
 }
 
@@ -112,14 +127,24 @@ class PreferSoftwareCodecSelector : MediaCodecSelector {
 class NabdRenderersFactory(
     context: Context,
     decoder: DecoderMode,
-    private val delay: AudioDelayProcessor,
-    softAudio: Boolean = false
+    private val delay: AudioDelayProcessor
 ) : DefaultRenderersFactory(context) {
     init {
         setExtensionRendererMode(EXTENSION_RENDERER_MODE_OFF)
         setEnableDecoderFallback(true)
         if (decoder == DecoderMode.Software) setMediaCodecSelector(PreferSoftwareCodecSelector())
     }
+
+    override fun buildAudioSink(
+        context: Context,
+        enableFloatOutput: Boolean,
+        enableAudioOutputPlaybackParams: Boolean
+    ): AudioSink? =
+        DefaultAudioSink.Builder(context)
+            .setEnableFloatOutput(enableFloatOutput)
+            .setEnableAudioTrackPlaybackParams(enableAudioOutputPlaybackParams)
+            .setAudioProcessors(arrayOf(delay))
+            .build()
 }
 
 /**
@@ -157,7 +182,7 @@ fun buildPlayer(ctx: Context, store: Store, live: Boolean): ExoPlayer {
 
     AudioDelayBus.ms = store.audioDelayMs
     val delay = AudioDelayProcessor()
-    val renderers = NabdRenderersFactory(ctx, DecoderMode.of(store.decoderMode), delay, store.softAudio)
+    val renderers = NabdRenderersFactory(ctx, DecoderMode.of(store.decoderMode), delay)
 
     val builder = ExoPlayer.Builder(ctx, renderers)
         .setMediaSourceFactory(DefaultMediaSourceFactory(ctx).setDataSourceFactory(DefaultDataSource.Factory(ctx, http)))
