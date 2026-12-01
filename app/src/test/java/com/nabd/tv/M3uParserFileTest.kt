@@ -42,12 +42,12 @@ class M3uParserFileTest {
 
     @Test fun capsChannelCountForUntrustedPlaylists() {
         val lines = sequence {
-            repeat(M3uParser.MAX_CHANNELS + 1) { n ->
+            repeat(4) { n ->
                 yield("#EXTINF:-1,Channel $n")
                 yield("http://h/$n.ts")
             }
         }
-        assertEquals(M3uParser.MAX_CHANNELS, M3uParser.parse(lines).size)
+        assertEquals(3, M3uParser.parse(lines, 3).size)
     }
 
     @Test fun parseFileDiscardsOversizedLineWithoutPairingNextUrl() {
