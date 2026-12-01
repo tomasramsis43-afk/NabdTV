@@ -1,5 +1,7 @@
 ﻿package com.nabd.tv
 
+import android.annotation.SuppressLint
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -54,6 +56,7 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 
+@SuppressLint("ProduceStateDoesNotAssignValue") // Compose lint does not recognize the explicitly qualified ProduceStateScope.value receiver.
 @OptIn(ExperimentalTvMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DetailScreen(vm: AppViewModel) {
@@ -226,7 +229,7 @@ fun DetailScreen(vm: AppViewModel) {
                             } catch (_: Exception) { vm.say(S(R.string.detail_no_viewer)) }
                         }
                     }
-                    val versions by produceState(emptyList<Channel>(), c.url) { value = withContext(Dispatchers.Default) { vm.versionsOf(c) } }
+                    val versions by produceState(emptyList<Channel>(), c.url) { this.value = withContext(Dispatchers.Default) { vm.versionsOf(c) } }
                     if (versions.isNotEmpty()) {
                         Spacer(Modifier.height(10.dp))
                         VersionChips(vm, c, versions)

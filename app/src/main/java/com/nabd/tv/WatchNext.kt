@@ -1,5 +1,7 @@
 package com.nabd.tv
 
+import android.annotation.SuppressLint
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -35,6 +37,8 @@ object WatchNext {
 
     private fun key(url: String) = url.hashCode().toString()
 
+    // Android TV launcher provider columns are public integration points but annotated RestrictTo internally.
+    @SuppressLint("RestrictedApi")
     private fun findId(ctx: Context, key: String): Long? {
         ctx.contentResolver.query(
             TvContractCompat.WatchNextPrograms.CONTENT_URI,
@@ -59,6 +63,8 @@ object WatchNext {
     }
 
     /** Adds / refreshes the tile for [h]; finished or barely started titles are removed instead. */
+    // WatchNextProgram.Builder is the documented Android TV Watch Next publishing API.
+    @SuppressLint("RestrictedApi")
     fun sync(ctx: Context, h: HistoryEntry) {
         if (!isTelevision(ctx) || h.kind == Kind.Live) return
         if (h.finished || h.progress <= 0.02f) { remove(ctx, h.url); return }

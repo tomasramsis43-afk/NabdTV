@@ -1,5 +1,7 @@
 package com.nabd.tv
 
+import android.annotation.SuppressLint
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -22,22 +24,24 @@ import coil.compose.AsyncImage
 import java.io.File
 
 /** Verified official logo for a title, or null while loading / when none exists. */
+@SuppressLint("ProduceStateDoesNotAssignValue") // Explicit this.value assignment is not detected by this lint check.
 @Composable
 fun rememberTitleLogo(title: String, kind: Kind, year: Int? = null): File? {
     if (kind == Kind.Live) return null
     val st = produceState(initialValue = Logos.cached(title, kind, year), title, kind, year) {
-        value = Logos.get(title, kind, year)
+        this.value = Logos.get(title, kind, year)
     }
     return st.value
 }
 
 /** Same lookup, plus whether it has finished (a logo, or a definite "none"), so callers can wait instead of flashing a fallback. */
+@SuppressLint("ProduceStateDoesNotAssignValue") // Explicit this.value assignment is not detected by this lint check.
 @Composable
 fun rememberTitleLogoState(title: String, kind: Kind, year: Int? = null): Pair<File?, Boolean> {
     if (kind == Kind.Live) return null to true
     val first = Logos.cached(title, kind, year)
     val st = produceState(initialValue = first to (first != null), title, kind, year) {
-        value = Logos.get(title, kind, year) to true
+        this.value = Logos.get(title, kind, year) to true
     }
     return st.value
 }

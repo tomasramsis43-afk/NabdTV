@@ -32,7 +32,7 @@ object Trakt {
             .header("User-Agent", "NabdTV v2")
             .post(body.toString().toRequestBody(JSON))
         if (auth) rb.header("Authorization", "Bearer " + store.traktAccess)
-        return http.newCall(rb.build()).execute().use { r -> r.code to (r.body?.string().orEmpty()) }
+        return http.newCall(rb.build()).execute().use { r -> r.code to (r.body?.readUtf8Limited(4L * 1024 * 1024).orEmpty()) }
     }
 
     suspend fun deviceCode(http: OkHttpClient, store: Store): TraktDeviceCode = withContext(Dispatchers.IO) {

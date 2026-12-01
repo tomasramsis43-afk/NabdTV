@@ -61,7 +61,7 @@ object DownloadRules {
         MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
 
     /** Parallel download: connections used for one file, size of one block, and the smallest file worth splitting. */
-    const val CONNECTIONS = 4
+    const val CONNECTIONS = 2
     const val BLOCK_BYTES = 8L * 1024 * 1024
     const val MIN_PARALLEL_BYTES = 16L * 1024 * 1024
 

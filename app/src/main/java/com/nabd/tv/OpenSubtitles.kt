@@ -49,7 +49,7 @@ object OpenSubtitles {
             http.newCall(req(b.build().toString(), key).build()).execute().use { r ->
                 if (r.code == 401 || r.code == 403) error(S(R.string.x_os_invalid_key))
                 if (!r.isSuccessful) error(S(R.string.x_os_error, r.code))
-                val arr = JSONObject(r.body?.string().orEmpty()).optJSONArray("data") ?: JSONArray()
+                val arr = JSONObject(r.body?.readUtf8Limited(2L * 1024 * 1024).orEmpty()).optJSONArray("data") ?: JSONArray()
                 (0 until arr.length()).mapNotNull { i ->
                     val a = arr.getJSONObject(i).optJSONObject("attributes") ?: return@mapNotNull null
                     val f = a.optJSONArray("files")?.optJSONObject(0) ?: return@mapNotNull null
@@ -67,7 +67,7 @@ object OpenSubtitles {
         val body = JSONObject().put("username", user).put("password", pass).toString().toRequestBody(JSON)
         val t = http.newCall(req("https://$HOST/api/v1/login", key).post(body).build()).execute().use { r ->
             if (!r.isSuccessful) error(S(R.string.x_os_login_failed_code, r.code))
-            JSONObject(r.body?.string().orEmpty()).optString("token")
+            JSONObject(r.body?.readUtf8Limited(2L * 1024 * 1024).orEmpty()).optString("token")
         }
         if (t.isBlank()) error(S(R.string.x_os_login_failed))
         token = t; tokenFor = key + user
@@ -81,7 +81,7 @@ object OpenSubtitles {
         fun link(t: String): Pair<Int, String> {
             val body = JSONObject().put("file_id", fileId).put("sub_format", "srt").toString().toRequestBody(JSON)
             return http.newCall(req("https://$HOST/api/v1/download", key).header("Authorization", "Bearer $t").post(body).build())
-                .execute().use { r -> r.code to if (r.isSuccessful) JSONObject(r.body?.string().orEmpty()).optString("link") else "" }
+                .execute().use { r -> r.code to if (r.isSuccessful) JSONObject(r.body?.readUtf8Limited(2L * 1024 * 1024).orEmpty()).optString("link") else "" }
         }
         var res = link(login(http, key, user, pass))
         if (res.first == 401) { token = null; res = link(login(http, key, user, pass)) }   // expired token: log in again once
@@ -89,7 +89,7 @@ object OpenSubtitles {
         if (res.first != 200 || res.second.isBlank()) error(S(R.string.x_os_link_failed, res.first))
         val bytes = http.newCall(Request.Builder().url(res.second).header("User-Agent", UA).build()).execute().use { r ->
             if (!r.isSuccessful) error(S(R.string.x_os_download_failed, r.code))
-            r.body?.bytes() ?: ByteArray(0)
+            r.body?.readBytesLimited(4L * 1024 * 1024) ?: ByteArray(0)
         }
         SubtitleFiles.save(ctx, bytes, "$title.srt", mediaKey) ?: error(S(R.string.x_os_save_failed))
     }

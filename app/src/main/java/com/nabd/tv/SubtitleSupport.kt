@@ -10,6 +10,7 @@ import java.util.Locale
 object SubtitleFiles {
 
     private const val DIR = "player_subtitles"
+    private const val MAX_SUBTITLE_BYTES = 4L * 1024 * 1024
 
     fun copy(ctx: Context, uri: Uri, mediaKey: String): ExternalSubtitle? = runCatching {
         val resolver = ctx.contentResolver
@@ -19,15 +20,20 @@ object SubtitleFiles {
         val dir = File(ctx.filesDir, DIR).apply { mkdirs() }
         val safe = name.substringBeforeLast('.').take(40).replace(Regex("[^\\p{L}\\p{N}._-]"), "_")
         val out = File(dir, "${mediaKey.hashCode()}_${System.currentTimeMillis()}_$safe.$ext")
-        resolver.openInputStream(uri)?.use { input -> out.outputStream().use { input.copyTo(it) } }
-            ?: return null
+        try {
+            resolver.openInputStream(uri)?.use { input -> out.outputStream().use { input.copyToLimited(it, MAX_SUBTITLE_BYTES) } }
+                ?: return null
+        } catch (e: Exception) {
+            out.delete()
+            throw e
+        }
         if (out.length() == 0L) { out.delete(); return null }
         ExternalSubtitle(out.absolutePath, name, "auto")
     }.getOrNull()
 
     /** Saves downloaded subtitle bytes the same way [copy] stores a picked file. */
     fun save(ctx: Context, bytes: ByteArray, name: String, mediaKey: String): ExternalSubtitle? = runCatching {
-        if (bytes.isEmpty()) return null
+        if (bytes.isEmpty() || bytes.size > MAX_SUBTITLE_BYTES) return null
         val dir = File(ctx.filesDir, DIR).apply { mkdirs() }
         val safe = name.substringBeforeLast('.').take(40).replace(Regex("[^\\p{L}\\p{N}._-]"), "_")
         val out = File(dir, "${mediaKey.hashCode()}_${System.currentTimeMillis()}_$safe.srt")
@@ -36,7 +42,9 @@ object SubtitleFiles {
     }.getOrNull()
 
     fun load(sub: ExternalSubtitle): SubtitleParseResult = runCatching {
-        val bytes = File(sub.path).readBytes()
+        val file = File(sub.path)
+        require(file.length() in 1..MAX_SUBTITLE_BYTES) { "Subtitle file is empty or too large" }
+        val bytes = file.readBytes()
         val decoded = SubtitleParser.decode(bytes, sub.encoding)
         val cues = SubtitleParser.parse(decoded.text, sub.name)
         SubtitleParseResult(cues, decoded.charset, null)

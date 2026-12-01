@@ -415,7 +415,7 @@ object Artwork {
     private fun getText(url: String): String =
         http.newCall(Request.Builder().url(url).header("User-Agent", UA).build()).execute().use { r ->
             if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
-            r.body!!.string()
+            (r.body ?: error("Empty response body")).readUtf8Limited(4L * 1024 * 1024)
         }
 
     private fun getObj(url: String) = JSONObject(getText(url))
