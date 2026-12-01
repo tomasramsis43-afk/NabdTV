@@ -120,6 +120,7 @@ fun PlayerScreen(vm: AppViewModel) {
 
     var view by remember { mutableStateOf<PlayerView?>(null) }
     var retries by remember { mutableIntStateOf(0) }
+    var behindWindowRetries by remember { mutableIntStateOf(0) }
     var altUsed by remember { mutableStateOf(false) }
     // Seamless failover: the position to continue from on the next source, and a watchdog for links that hang instead of failing.
     var failoverPos by remember { mutableLongStateOf(-1L) }
@@ -597,11 +598,13 @@ fun PlayerScreen(vm: AppViewModel) {
                 val stalled = error.message == "Stalled"                 // the link hung (no data for a long time): do not retry it, switch
                 val hasAlt = vm.hasFailoverCandidate()
                 when {
-                    error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW -> {
+                    error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW && behindWindowRetries < 3 -> {
+                        // A live playlist can repeatedly expire. Recover a few times, then use the normal failover path.
+                        behindWindowRetries++
                         player.seekToDefaultPosition(); player.prepare()
                     }
-                    // With another source available one quick retry is enough; a stalled link is not retried at all.
-                    !stalled && retries < (if (hasAlt) 1 else 2) && (code == null || code >= 500) -> {
+                    // With another source available one quick retry is enough; a stalled or repeatedly expired live window is not retried here.
+                    !stalled && error.errorCode != PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW && retries < (if (hasAlt) 1 else 2) && (code == null || code >= 500) -> {
                         retries++
                         // Retrying at once hammers a provider that is already refusing (503 / connection limit): back off.
                         val wait = if (code != null) (if (hasAlt) 1_000L else retries * 2_000L) else 0L
@@ -712,7 +715,7 @@ fun PlayerScreen(vm: AppViewModel) {
     }
 
     LaunchedEffect(ch.url, player) {
-        retries = 0; altUsed = false; everReady = false
+        retries = 0; behindWindowRetries = 0; altUsed = false; everReady = false
         stallRef[0]?.let { stallHandler.removeCallbacks(it) }
         ui.error = null; ui.errorDetail = ""; ui.nextEp = null; ui.ended = false
         ui.hudText = ""; ui.resumeAt = -1L; ui.status = STATUS_LOADING
