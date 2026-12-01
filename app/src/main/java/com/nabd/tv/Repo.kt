@@ -171,7 +171,8 @@ class Repo(private val ctx: Context, val store: Store) {
         val m = LinkedHashMap<String, String>()
         try {
             val c = JSONArray(api(action, maxBytes = XtreamLimits.MAX_CATEGORY_RESPONSE_BYTES))
-            for (i in 0 until minOf(c.length(), XtreamLimits.MAX_CATEGORY_COUNT)) c.getJSONObject(i).let {
+            require(c.length() <= XtreamLimits.MAX_CATEGORY_COUNT) { "Provider returned too many categories" }
+            for (i in 0 until c.length()) c.getJSONObject(i).let {
                 val id = str(it, "category_id").take(XtreamLimits.MAX_ID_CHARS)
                 val name = str(it, "category_name").take(XtreamLimits.MAX_NAME_CHARS)
                 if (id.isNotBlank() && name.isNotBlank()) m[id] = name
