@@ -22,6 +22,7 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.net.URLDecoder
 import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicBoolean
@@ -54,14 +55,16 @@ class PairingServer(private val onReceived: (Map<String, String>) -> Unit) {
         consumed.set(false)
         badRequests = 0
         val ss = (8765..8775).firstNotNullOfOrNull { port -> runCatching { ServerSocket(port, 4, InetAddress.getByName(ip)) }.getOrNull() } ?: return null
+        ss.soTimeout = 1000
         server = ss
         url = "http://$ip:${ss.localPort}/$token"
         Thread {
-            while (!ss.isClosed) {
-                val s = try { ss.accept() } catch (e: Exception) { break }
+            while (!ss.isClosed && System.currentTimeMillis() <= expiresAt) {
+                val s = try { ss.accept() } catch (e: SocketTimeoutException) { continue } catch (e: Exception) { break }
                 runCatching { handle(s) }
                 runCatching { s.close() }
             }
+            if (!ss.isClosed) stop()
         }.apply { isDaemon = true }.start()
         return url
     }
