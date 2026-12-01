@@ -16,6 +16,7 @@ android {
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = run
         versionName = "2.0.$run"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The TMDB key lives only in GitHub Secrets (TMDB_API_KEY), baked in at build time.
         // Nothing secret is stored in the repo, and there is no Settings field for it.
         buildConfigField("String", "TMDB_API_KEY", "\"${System.getenv("TMDB_API_KEY") ?: ""}\"")
@@ -87,5 +88,8 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
 
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.room:room-testing:2.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
     testImplementation("org.json:json:20240303")
 }
