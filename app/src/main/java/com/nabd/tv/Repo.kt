@@ -211,7 +211,7 @@ class Repo(private val ctx: Context, val store: Store) {
                     .append("\" tn-added=\"").append(str(s, "added").toLongOrNull() ?: 0L)
                     .append("\" group-title=\"").append(a((names[str(s, "category_id")] ?: "Other").take(XtreamLimits.MAX_NAME_CHARS)))
                     .append("\",").append(a(str(s, "name").take(XtreamLimits.MAX_NAME_CHARS))).append('\n')
-                append("$base/live/$user/$pass/$id.$extension\n")
+                append("$base/live/${Uri.encode(user)}/${Uri.encode(pass)}/$id.$extension\n")
             }
             XtreamLimits.appendRecord(sb, record)
         }
@@ -278,7 +278,7 @@ class Repo(private val ctx: Context, val store: Store) {
         val (b, u, pass) = xt() ?: return null
         val fmt = SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
         val minutes = ((p.stop - p.start) / 60_000L).coerceAtLeast(1)
-        return "$b/timeshift/$u/$pass/$minutes/${fmt.format(Date(p.start + offset))}/${streamIdOf(c.url)}.ts"
+        return "$b/timeshift/${Uri.encode(u)}/${Uri.encode(pass)}/$minutes/${fmt.format(Date(p.start + offset))}/${streamIdOf(c.url)}.ts"
     }
 
     /* ───────────── VOD ───────────── */
@@ -326,7 +326,7 @@ class Repo(private val ctx: Context, val store: Store) {
         val t = buildM3u(JSONArray(api("get_vod_streams")), names, listOf("cover", "stream_icon")) { s ->
             val id = str(s, "stream_id")
             val ext = XtreamLimits.safeExtension(str(s, "container_extension"))
-            if (!XtreamLimits.isSafeId(id)) null else "$b/movie/$u/$p/$id.$ext"
+            if (!XtreamLimits.isSafeId(id)) null else "$b/movie/${Uri.encode(u)}/${Uri.encode(p)}/$id.$ext"
         }
         val list = M3uParser.parse(t)
         store(list, "movie")
@@ -367,7 +367,7 @@ class Repo(private val ctx: Context, val store: Store) {
                 val info = e.optJSONObject("info")
                 out += Episode(
                     k.toIntOrNull() ?: 0, str(e, "episode_num").toIntOrNull() ?: (i + 1),
-                    str(e, "title").take(XtreamLimits.MAX_NAME_CHARS), "$b/series/$u/$p/$id.$ext",
+                    str(e, "title").take(XtreamLimits.MAX_NAME_CHARS), "$b/series/${Uri.encode(u)}/${Uri.encode(p)}/$id.$ext",
                     info?.let { str(it, "plot").take(XtreamLimits.MAX_FIELD_CHARS) } ?: "",
                     info?.let { str(it, "movie_image").take(XtreamLimits.MAX_FIELD_CHARS).ifBlank { null } }
                 )
