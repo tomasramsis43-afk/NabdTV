@@ -27,6 +27,7 @@ jobs:
         with:
           gradle-version: 8.9
       - name: Use private signing key if the KEYSTORE_B64 secret exists
+        if: github.event_name != 'pull_request'
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
@@ -55,8 +56,8 @@ jobs:
           fi
           exit $rc
         env:
-          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          KEYSTORE_PASS: ${{ github.event_name == 'pull_request' && '' || secrets.KEYSTORE_PASS }}
+          TMDB_API_KEY: ${{ github.event_name == 'pull_request' && '' || secrets.TMDB_API_KEY }}
       - name: Require the signing secrets (main = official release)
         if: github.ref == 'refs/heads/main'
         env:
