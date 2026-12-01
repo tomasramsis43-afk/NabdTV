@@ -31,7 +31,8 @@ internal object XtreamLimits {
     internal fun isSafeProviderBase(value: String): Boolean {
         if (value.length !in 1..MAX_PROVIDER_BASE_CHARS ||
             !(value.startsWith("http://", ignoreCase = true) || value.startsWith("https://", ignoreCase = true)) ||
-            value.any { it.isWhitespace() || Character.isISOControl(it) }
+            value.any { it.isWhitespace() || Character.isISOControl(it) } ||
+            value.contains('?') || value.contains('#') || value.contains('\\')
         ) return false
         val authority = value.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
         return authority.isNotBlank()
