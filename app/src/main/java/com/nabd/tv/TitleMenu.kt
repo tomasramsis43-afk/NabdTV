@@ -111,7 +111,7 @@ fun TitleMenu(vm: AppViewModel, c: Channel) {
 /** Opens the stream in another installed player (the chooser lists them). */
 fun AppViewModel.openExternally(ctx: android.content.Context, c: Channel) {
     runCatching {
-        val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(c.url)).setType("video/*")
+        val i = android.content.Intent().setDataAndType(android.net.Uri.parse(c.url), "video/*").setAction(android.content.Intent.ACTION_VIEW)
         ctx.startActivity(android.content.Intent.createChooser(i, tx(R.string.a_a332848d)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }.onFailure { say(tx(R.string.a_34286b07)) }
 }

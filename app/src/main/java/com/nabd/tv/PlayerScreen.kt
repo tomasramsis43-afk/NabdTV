@@ -434,7 +434,7 @@ fun PlayerScreen(vm: AppViewModel) {
             },
             openExternal = {
                 runCatching {
-                    val i = Intent(Intent.ACTION_VIEW, Uri.parse(chRef.value.url)).setType("video/*")
+                    val i = Intent().setDataAndType(Uri.parse(chRef.value.url), "video/*").setAction(Intent.ACTION_VIEW)
                     ctx.startActivity(Intent.createChooser(i, S(R.string.a_a332848d)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }.onFailure { vm.say(S(R.string.a_34286b07)) }
             },

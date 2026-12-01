@@ -24,6 +24,7 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import java.nio.ByteBuffer
+import java.util.Locale
 import kotlin.math.abs
 
 /** Global audio sync offset, read by every player's audio processor. */
@@ -358,7 +359,7 @@ fun playbackStats(p: ExoPlayer): String {
     val a = p.audioFormat
     val kbps = (v?.bitrate ?: -1).takeIf { it > 0 }?.div(1000) ?: 0
     val abr = (a?.bitrate ?: -1).takeIf { it > 0 }?.div(1000) ?: 0
-    val fps = v?.frameRate?.takeIf { it > 0f }?.let { String.format("%.2f", it) } ?: "-"
+    val fps = v?.frameRate?.takeIf { it > 0f }?.let { String.format(Locale.US, "%.2f", it) } ?: "-"
     val dropped = runCatching { p.videoDecoderCounters?.droppedBufferCount ?: 0 }.getOrDefault(0)
     val decoded = runCatching { p.videoDecoderCounters?.renderedOutputBufferCount ?: 0 }.getOrDefault(0)
     val audioTracks = p.audioTracks()
