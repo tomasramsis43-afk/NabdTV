@@ -188,8 +188,9 @@ class Repo(private val ctx: Context, val store: Store) {
         val names = categories("get_live_categories")
         if (names.isNotEmpty()) setGroupOrder("live", names.values)
         val streams = JSONArray(api("get_live_streams"))
+        require(streams.length() <= XtreamLimits.MAX_ITEM_COUNT) { "Provider returned too many live channels" }
         val sb = StringBuilder("#EXTM3U\n")
-        for (i in 0 until minOf(streams.length(), XtreamLimits.MAX_ITEM_COUNT)) {
+        for (i in 0 until streams.length()) {
             val s = streams.getJSONObject(i)
             val id = str(s, "stream_id")
             if (!XtreamLimits.isSafeId(id)) continue
@@ -284,8 +285,9 @@ class Repo(private val ctx: Context, val store: Store) {
 
     private fun buildM3u(arr: JSONArray, names: Map<String, String>, icon: Any, url: (JSONObject) -> String?): String {
         val iconFields = if (icon is List<*>) icon.filterIsInstance<String>() else listOf(icon.toString())
+        require(arr.length() <= XtreamLimits.MAX_ITEM_COUNT) { "Provider returned too many VOD items" }
         val sb = StringBuilder("#EXTM3U\n")
-        for (i in 0 until minOf(arr.length(), XtreamLimits.MAX_ITEM_COUNT)) {
+        for (i in 0 until arr.length()) {
             val s = arr.getJSONObject(i)
             val u = url(s)?.takeIf { it.length <= XtreamLimits.MAX_URL_CHARS } ?: continue
             val rating = ratingOf(s).take(32)
@@ -344,11 +346,12 @@ class Repo(private val ctx: Context, val store: Store) {
             ?: return@withContext emptyList()
         val out = ArrayList<Episode>()
         var accepted = 0
-        val seasonKeys = eps.keys().asSequence().take(XtreamLimits.MAX_SEASON_COUNT).toList()
+        val seasonKeys = eps.keys().asSequence().toList()
+        require(seasonKeys.size <= XtreamLimits.MAX_SEASON_COUNT) { "Provider returned too many episode seasons" }
         for (k in seasonKeys) {
             val arr = eps.optJSONArray(k) ?: continue
+            require(arr.length() <= XtreamLimits.MAX_EPISODE_COUNT - accepted) { "Provider returned too many episodes" }
             for (i in 0 until arr.length()) {
-                if (accepted >= XtreamLimits.MAX_EPISODE_COUNT) break
                 val e = arr.getJSONObject(i)
                 val id = str(e, "id")
                 if (!XtreamLimits.isSafeId(id)) continue
