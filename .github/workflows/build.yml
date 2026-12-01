@@ -31,7 +31,7 @@ jobs:
         with:
           gradle-version: 8.9
       - name: Use private signing key if the KEYSTORE_B64 secret exists
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/i18n/strings-extraction' || github.ref == 'refs/heads/feature/title-logos' || github.ref == 'refs/heads/continue-watching' || github.ref == 'refs/heads/feature/multi-provider'
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
@@ -94,7 +94,7 @@ jobs:
           KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       - name: Verify release build (R8 / shrink) on preview branches - informational
-        if: github.ref != 'refs/heads/main'
+        if: github.ref == 'refs/heads/i18n/strings-extraction' || github.ref == 'refs/heads/feature/title-logos' || github.ref == 'refs/heads/continue-watching' || github.ref == 'refs/heads/feature/multi-provider'
         continue-on-error: true
         run: |
           set +e
