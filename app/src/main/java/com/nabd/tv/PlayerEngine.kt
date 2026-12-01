@@ -139,13 +139,20 @@ class NabdRenderersFactory(
     override fun buildAudioSink(
         context: Context,
         enableFloatOutput: Boolean,
-        enableAudioOutputPlaybackParams: Boolean
-    ): AudioSink = DefaultAudioSink.Builder(context)
-        .setAudioProcessors(arrayOf(delay))
-        // Float output bypasses PCM audio processing; keep it disabled so the sync processor is active.
-        .setEnableFloatOutput(false)
-        .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-        .build()
+        enableAudioOutputPlaybackParameters: Boolean
+    ): AudioSink {
+        val builder = DefaultAudioSink.Builder(context)
+            // Float output bypasses PCM audio processing; keep it disabled so the sync processor is active.
+            .setEnableFloatOutput(false)
+            .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParameters)
+        // Only apply the PCM delay processor when an actual audio delay is configured. With delay == 0
+        // (the default) we keep the stock sink so passthrough/offload audio (AC3, DTS, …) is not forced
+        // through PCM processing, which can silence output on some TVs.
+        if (AudioDelayBus.ms != 0) {
+            builder.setAudioProcessors(arrayOf(delay))
+        }
+        return builder.build()
+    }
 }
 
 /**
