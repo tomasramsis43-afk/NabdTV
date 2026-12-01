@@ -34,9 +34,8 @@ class M3uParserFileTest {
     }
 
     @Test fun ignoresOversizedLinesWithoutPairingTheirUrl() {
-        val huge = "#EXTINF:-1," + "x".repeat(M3uParser.MAX_LINE_CHARS)
-            w.write("http://h/orphan.ts\n")
-            "#EXTINF:-1,Valid", "http://h/valid.ts"))
+        val huge = "#EXTINF:-1," + "x".repeat(M3uParser.MAX_LINE_CHARS + 100)
+        val parsed = M3uParser.parse(sequenceOf(huge, "http://h/orphan.ts", "#EXTINF:-1,Valid", "http://h/valid.ts"))
         assertEquals(1, parsed.size)
         assertEquals("Valid", parsed.single().name)
     }
