@@ -136,6 +136,16 @@ private fun Repo.readEpgCache(f: File, sig: String): Map<String, List<Prog>>? {
     } catch (_: Exception) { null }
 }
 
+/** Recover a previous guide if the app was interrupted between the backup and replacement renames. */
+private fun recoverEpgFile(target: File) {
+    val backup = File(target.parentFile, target.name + ".bak")
+    if (!target.exists() && backup.exists()) {
+        if (!backup.renameTo(target)) throw IOException("Cannot restore previous EPG backup")
+    } else if (target.exists() && backup.exists()) {
+        backup.delete()
+    }
+}
+
 /** Preserve the old guide if replacing it with a newly downloaded file fails. */
 private fun replaceEpgFile(part: File, target: File) {
     val backup = File(target.parentFile, target.name + ".bak")
@@ -157,6 +167,7 @@ suspend fun Repo.loadEpg(channels: List<Channel>, force: Boolean): Map<String, L
         if (!store.epgEnabled) return@withContext emptyMap()
         try {
             val f = epgXml()
+            recoverEpgFile(f)
             val stale = !f.exists() || System.currentTimeMillis() - f.lastModified() > 6 * 3600_000L
             if ((force || stale) && epgUrl.isNotBlank()) {
                 try {
