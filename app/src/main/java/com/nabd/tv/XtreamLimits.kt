@@ -22,8 +22,19 @@ internal object XtreamLimits {
     const val MAX_URL_CHARS = 8 * 1024
     const val MAX_GENERATED_M3U_CHARS = 64 * 1024 * 1024
 
+    const val MAX_PROVIDER_BASE_CHARS = 2_048
+    const val MAX_CREDENTIAL_CHARS = 256
+
     private val safeId = Regex("[A-Za-z0-9_-]{1,128}")
     private val safeExtension = Regex("[A-Za-z0-9]{1,12}")
+
+    internal fun isSafeProviderBase(value: String): Boolean =
+        value.length in 1..MAX_PROVIDER_BASE_CHARS &&
+            (value.startsWith("http://", ignoreCase = true) || value.startsWith("https://", ignoreCase = true)) &&
+            value.none { it.isWhitespace() || it.isISOControl() }
+
+    internal fun isSafeCredential(value: String): Boolean =
+        value.length in 1..MAX_CREDENTIAL_CHARS && value.none { it.isISOControl() }
 
     internal fun isSafeId(value: String): Boolean = safeId.matches(value)
 
