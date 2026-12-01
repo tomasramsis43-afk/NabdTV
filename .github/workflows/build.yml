@@ -3,13 +3,17 @@ on:
   push:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Test update server helpers
+        run: npm test
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: 17
@@ -17,7 +21,7 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
         with:
           gradle-version: 8.9
       - name: Use private signing key if the KEYSTORE_B64 secret exists
@@ -26,8 +30,18 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > app/nabd-release.jks; fi
       - name: Unit tests
-        run: gradle testDebugUnitTest --no-daemon
-      - name: Build
+        run: |
+          set +e
+          gradle testDebugUnitTest --no-daemon > test.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            ERR=$(grep -E "^e: |What went wrong|error:|FAILED" -A3 test.log | head -40)
+            ERR="${ERR//$'\n'/%0A}"
+            echo "::error::$ERR"
+          fi
+          exit $rc
+      - name: Build (debug, preview branches only)
+        if: github.ref != 'refs/heads/main'
         run: |
           set +e
           gradle assembleDebug --no-daemon > build.log 2>&1
@@ -40,9 +54,127 @@ jobs:
           exit $rc
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-      - name: Publish APK as GitHub Release
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      - name: Require the signing secrets (main = official release)
+        if: github.ref == 'refs/heads/main'
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ]; then
+            echo "::error::KEYSTORE_B64 / KEYSTORE_PASS are missing. An official release must be signed with the release key (see docs/RELEASE.md)."
+            exit 1
+          fi
+      - name: Build the signed release APK (R8) - blocks the release if it fails
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set +e
+          gradle assembleRelease --no-daemon > release-main.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            ERR=$(grep -vE "^WARNING|implicitly keeps|^-keep " release-main.log | grep -E "^e: |What went wrong|ERROR|Exception|Missing class|missing_rules|Execution failed|Caused by|error:" -A4 | head -45)
+            [ -z "$ERR" ] && ERR=$(tail -30 release-main.log)
+            ERR="${ERR//$'\n'/%0A}"
+            echo "::error::Release build failed: $ERR"
+          fi
+          exit $rc
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      - name: Verify release build (R8 / shrink) on preview branches - informational
+        if: github.ref != 'refs/heads/main'
+        continue-on-error: true
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          set +e
+          gradle assembleRelease --no-daemon > release.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            ERR=$(grep -E "^e: |What went wrong|error:|Missing class|R8" -A3 release.log | head -40)
+            ERR="${ERR//$'\n'/%0A}"
+            echo "::warning::Release build failed: $ERR"
+          fi
+          exit $rc
+      - name: Upload R8 mapping and release log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-diagnostics
+          if-no-files-found: ignore
+          path: |
+            release.log
+            release-main.log
+            app/build/outputs/mapping/release/mapping.txt
+            app/build/outputs/mapping/release/missing_rules.txt
+
+      - name: Upload APKs for isolated publish job
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: apk-artifacts
+          if-no-files-found: ignore
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/debug/*.apk
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/i18n/strings-extraction' || github.ref == 'refs/heads/feature/title-logos' || github.ref == 'refs/heads/continue-watching' || github.ref == 'refs/heads/feature/multi-provider'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Download APK artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name apk-artifacts --dir artifacts
+      - name: Publish signed main release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk NabdTV-debug.apk
-          gh release create "v2.0.${{ github.run_number }}" NabdTV-debug.apk --title "NabdTV v2.0.${{ github.run_number }}" --notes "Debug APK"
+          APK=$(find artifacts -type f -path '*/release/*.apk' | head -1)
+          [ -n "$APK" ] || { echo "::error::Signed release APK artifact is missing"; exit 1; }
+          cp "$APK" jolo-release.apk
+          gh release create "v2.0.${{ github.run_number }}" jolo-release.apk --title "jolo v2.0.${{ github.run_number }}" --notes "Signed release build"
+      - name: Publish i18n preview
+        if: github.ref == 'refs/heads/i18n/strings-extraction'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(find artifacts -type f -path '*/debug/*.apk' | head -1)
+          [ -n "$APK" ] || { echo "::error::Debug preview APK artifact is missing"; exit 1; }
+          cp "$APK" jolo-debug.apk
+          gh release create "preview-i18n-${{ github.run_number }}" jolo-debug.apk --prerelease --target "$GITHUB_SHA" --title "jolo preview (i18n + episode cards) #${{ github.run_number }}" --notes "Preview build from branch i18n/strings-extraction. Not the stable release."
+      - name: Publish title logos preview
+        if: github.ref == 'refs/heads/feature/title-logos'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(find artifacts -type f -path '*/debug/*.apk' | head -1)
+          [ -n "$APK" ] || { echo "::error::Debug preview APK artifact is missing"; exit 1; }
+          cp "$APK" jolo-debug.apk
+          gh release create "preview-logos-${{ github.run_number }}" jolo-debug.apk --prerelease --target "$GITHUB_SHA" --title "jolo preview: official title logos #${{ github.run_number }}" --notes "Preview from branch feature/title-logos. Not the stable release."
+      - name: Publish continue-watching preview
+        if: github.ref == 'refs/heads/continue-watching'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(find artifacts -type f -path '*/debug/*.apk' | head -1)
+          [ -n "$APK" ] || { echo "::error::Debug preview APK artifact is missing"; exit 1; }
+          cp "$APK" jolo-debug.apk
+          gh release create "preview-continue-${{ github.run_number }}" jolo-debug.apk --prerelease --target "$GITHUB_SHA" --title "jolo preview: Continue watching #${{ github.run_number }}" --notes "Preview build from branch continue-watching. Not the stable release."
+      - name: Publish multi-provider preview
+        if: github.ref == 'refs/heads/feature/multi-provider'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(find artifacts -type f -path '*/release/*.apk' | head -1)
+          [ -n "$APK" ] || { echo "::error::Release-type preview APK artifact is missing"; exit 1; }
+          cp "$APK" jolo-release-preview.apk
+          gh release create "preview-multiprovider-${{ github.run_number }}" jolo-release-preview.apk --prerelease --target "$GITHUB_SHA" --title "jolo preview (release build): multi-provider #${{ github.run_number }}" --notes "Release-type (R8, signed when the secrets exist) build from branch feature/multi-provider. Not the stable release."
