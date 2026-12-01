@@ -31,14 +31,14 @@ internal object XtreamLimits {
     internal fun isSafeProviderBase(value: String): Boolean {
         if (value.length !in 1..MAX_PROVIDER_BASE_CHARS ||
             !(value.startsWith("http://", ignoreCase = true) || value.startsWith("https://", ignoreCase = true)) ||
-            value.any { it.isWhitespace() || it.isISOControl() }
+            value.any { it.isWhitespace() || Character.isISOControl(it) }
         ) return false
         val authority = value.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
         return authority.isNotBlank()
     }
 
     internal fun isSafeCredential(value: String): Boolean =
-        value.length in 1..MAX_CREDENTIAL_CHARS && value.none { it.isISOControl() }
+        value.length in 1..MAX_CREDENTIAL_CHARS && value.none { Character.isISOControl(it) }
 
     internal fun isSafeId(value: String): Boolean = safeId.matches(value)
 
