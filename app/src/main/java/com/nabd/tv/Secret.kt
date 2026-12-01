@@ -1,6 +1,5 @@
 package com.nabd.tv
 
-import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -34,7 +33,6 @@ object Secret {
 
     fun enc(plain: String): String {
         if (plain.isEmpty()) return plain
-        if (Build.VERSION.SDK_INT < 23) return plain   // legacy devices: no keystore available; value stays as-is
         return try {
             val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
             PREFIX + Base64.encodeToString(c.iv + c.doFinal(plain.toByteArray()), Base64.NO_WRAP)
