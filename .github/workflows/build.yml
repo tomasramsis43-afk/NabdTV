@@ -72,7 +72,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
-          KEYSTORE_PASS: ${{ github.event_name == 'pull_request' && '' || secrets.KEYSTORE_PASS }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
           if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ]; then
             echo "::error::KEYSTORE_B64 / KEYSTORE_PASS are missing. An official release must be signed with the release key (see docs/RELEASE.md)."
@@ -92,9 +92,9 @@ jobs:
           fi
           exit $rc
         env:
-          KEYSTORE_PASS: ${{ github.event_name == 'pull_request' && '' || secrets.KEYSTORE_PASS }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
-          TMDB_API_KEY: ${{ github.event_name == 'pull_request' && '' || secrets.TMDB_API_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       - name: Verify release build (R8 / shrink) on preview branches - informational
         if: github.ref != 'refs/heads/main'
         continue-on-error: true
