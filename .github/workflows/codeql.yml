@@ -31,6 +31,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
         with:
@@ -39,7 +43,9 @@ jobs:
         uses: github/codeql-action/init@v3
         with:
           languages: java-kotlin
-          build-mode: autobuild
+          build-mode: manual
+      - name: Build the Android debug variant for CodeQL
+        run: gradle assembleDebug --no-daemon
       - name: Analyze without GitHub code-scanning upload
         uses: github/codeql-action/analyze@v3
         with:
