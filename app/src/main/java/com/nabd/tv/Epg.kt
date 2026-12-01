@@ -85,7 +85,7 @@ object EpgParser {
 
     fun parse(input: InputStream, wanted: Set<String>, from: Long, to: Long): Map<String, List<Prog>> {
         val map = HashMap<String, MutableList<Prog>>()
-        val p = Xml.newPullParser()
+        val p = newParser()
         p.setInput(input, null)
         var ch: String? = null
         var start = 0L
