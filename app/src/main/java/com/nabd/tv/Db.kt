@@ -72,7 +72,7 @@ abstract class AppDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: AppDb? = null
         /** v1 -> v2 only added the provider "added" timestamp; existing rows keep their data (default 0). */
-        private val MIGRATION_1_2 = object : Migration(1, 2) {
+        internal val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE items ADD COLUMN added INTEGER NOT NULL DEFAULT 0")
             }
