@@ -1,5 +1,7 @@
 package com.nabd.tv
 
+import android.annotation.SuppressLint
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,6 +28,7 @@ import androidx.tv.material3.Text
  * and the actions (watch, watch later, favourites, history, hide, external player) plus the same title from other sources on the other.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
+@SuppressLint("ProduceStateDoesNotAssignValue") // Explicit this.value assignments are not recognized by this lint detector.
 @Composable
 fun TitleMenu(vm: AppViewModel, c: Channel) {
     val kind = kindOf(c)
