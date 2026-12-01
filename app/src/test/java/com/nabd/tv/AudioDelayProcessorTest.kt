@@ -47,6 +47,23 @@ class AudioDelayProcessorTest {
         }
     }
 
+    @Test fun switchingFromNegativeToPositiveOffsetCancelsPendingDrop() {
+        try {
+            val processor = processor(-2)
+            processor.queueInput(ByteBuffer.wrap(byteArrayOf(1, 2, 3, 4)))
+            assertEquals(0, outputBytes(processor).size)
+
+            AudioDelayBus.ms = 1
+            processor.queueInput(ByteBuffer.wrap(byteArrayOf(5, 6, 7, 8)))
+            assertArrayEquals(
+                byteArrayOf(0, 0, 0, 0, 0, 0, 0, 0, 5, 6, 7, 8),
+                outputBytes(processor)
+            )
+        } finally {
+            AudioDelayBus.ms = 0
+        }
+    }
+
     @Test fun offsetIsReappliedAfterFlush() {
         try {
             val processor = processor(1)
