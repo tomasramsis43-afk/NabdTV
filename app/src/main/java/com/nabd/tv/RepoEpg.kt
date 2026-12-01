@@ -32,7 +32,7 @@ private const val MAX_EPG_CACHE_CHANNELS = 100_000
 private const val MAX_EPG_CACHE_PROGRAMMES = 1_000_000
 
 /** Throws before a compressed or expanded provider document can exceed its configured byte budget. */
-private class LimitedInputStream(input: InputStream, private val limit: Long) : FilterInputStream(input) {
+internal class LimitedInputStream(input: InputStream, private val limit: Long) : FilterInputStream(input) {
     private var consumed = 0L
 
     override fun read(): Int {
