@@ -1,7 +1,7 @@
 package com.nabd.tv
 
 object M3uParser {
-    private val attr = Regex("""([\\w-]+)="([^"]*)"""")
+    private val attr = Regex("""([\w-]+)="([^"]*)"""")
     private val headerEpg = Regex("""url-tvg="([^"]+)"""")
 
     // Keep malformed or hostile playlists from creating unbounded strings or channel objects.
