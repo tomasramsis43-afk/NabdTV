@@ -69,8 +69,11 @@ object M3uParser {
      * Parses at most [MAX_CHANNELS] channels and ignores oversized lines. The limits are deliberately
      * high enough for large legitimate IPTV playlists while bounding per-line and aggregate allocations.
      */
-    fun parse(lines: Sequence<String>): List<Channel> {
-        val out = ArrayList<Channel>(2048)
+    fun parse(lines: Sequence<String>): List<Channel> = parse(lines, MAX_CHANNELS)
+
+    internal fun parse(lines: Sequence<String>, maxChannels: Int): List<Channel> {
+        require(maxChannels in 1..MAX_CHANNELS) { "Invalid channel limit" }
+        val out = ArrayList<Channel>(minOf(2048, maxChannels))
         var name = ""
         var logo: String? = null
         var group = "Other"
@@ -83,7 +86,7 @@ object M3uParser {
         var pending = false
         var totalChars = 0L
         val iterator = lines.iterator()
-        while (iterator.hasNext() && out.size < MAX_CHANNELS && totalChars < MAX_TOTAL_CHARS) {
+        while (iterator.hasNext() && out.size < maxChannels && totalChars < MAX_TOTAL_CHARS) {
             val raw = iterator.next()
             totalChars += raw.length.toLong()
             if (totalChars > MAX_TOTAL_CHARS) break
