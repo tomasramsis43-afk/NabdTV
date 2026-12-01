@@ -7,8 +7,6 @@ on:
       - feature/title-logos
       - continue-watching
       - feature/multi-provider
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
