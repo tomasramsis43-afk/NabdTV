@@ -1,0 +1,32 @@
+package com.nabd.tv
+
+/**
+ * Conservative limits for untrusted Xtream provider responses.
+ *
+ * The HTTP body is bounded before JSON parsing; collection and generated-output
+ * limits then prevent a valid-but-hostile response from expanding without bound.
+ */
+internal object XtreamLimits {
+    const val MAX_RESPONSE_BYTES = 16L * 1024 * 1024
+    const val MAX_CATEGORY_RESPONSE_BYTES = 4L * 1024 * 1024
+    const val MAX_EPISODE_RESPONSE_BYTES = 8L * 1024 * 1024
+
+    const val MAX_CATEGORY_COUNT = 10_000
+    const val MAX_ITEM_COUNT = 50_000
+    const val MAX_SEASON_COUNT = 200
+    const val MAX_EPISODE_COUNT = 20_000
+
+    const val MAX_ID_CHARS = 128
+    const val MAX_NAME_CHARS = 512
+    const val MAX_FIELD_CHARS = 2_048
+    const val MAX_URL_CHARS = 8 * 1024
+    const val MAX_GENERATED_M3U_CHARS = 64 * 1024 * 1024
+
+    /** Appends one complete M3U record or rejects the whole record without partial output. */
+    internal fun appendRecord(target: StringBuilder, record: String) {
+        require(record.length <= MAX_GENERATED_M3U_CHARS - target.length) {
+            "Generated Xtream playlist exceeds the configured size limit"
+        }
+        target.append(record)
+    }
+}
