@@ -42,25 +42,28 @@ class AudioDelayProcessor : BaseAudioProcessor() {
     private var sampleRate = 48_000
     private var bytesPerFrame = 4
     private var appliedMs = 0
+    private var pendingDropBytes = 0
     private var logged = false
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         sampleRate = inputAudioFormat.sampleRate.coerceAtLeast(1)
         bytesPerFrame = inputAudioFormat.bytesPerFrame.coerceAtLeast(1)
-        appliedMs = AudioDelayBus.ms
+        // A newly configured / flushed PCM stream needs the full configured offset applied once.
+        appliedMs = 0
+        pendingDropBytes = 0
         logged = false
         return inputAudioFormat
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
-        val target = AudioDelayBus.ms
+        val target = AudioDelayBus.ms.coerceIn(-2_000, 2_000)
         val deltaMs = target - appliedMs
         if (deltaMs != 0) {
             appliedMs = target
             val frames = (abs(deltaMs).toLong() * sampleRate / 1000L).toInt()
             val bytes = (frames.toLong() * bytesPerFrame).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             if (deltaMs > 0 && bytes > 0) {
-                // Insert silence before this buffer.
+                // Insert silence once at the beginning of the PCM stream.
                 val remaining = inputBuffer.remaining()
                 val out = replaceOutputBuffer(bytes + remaining)
                 repeat(bytes) { out.put(0) }
@@ -69,11 +72,15 @@ class AudioDelayProcessor : BaseAudioProcessor() {
                 inputBuffer.position(inputBuffer.limit())
                 return
             } else if (deltaMs < 0 && bytes > 0) {
-                // Drop the first frames of this buffer.
-                val drop = (bytes / bytesPerFrame * bytesPerFrame).coerceAtMost(inputBuffer.remaining())
-                inputBuffer.position(inputBuffer.position() + drop)
-                appliedMs = target
+                // A negative offset may span multiple small decoder buffers.
+                pendingDropBytes = (pendingDropBytes.toLong() + bytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             }
+        }
+        if (pendingDropBytes > 0 && inputBuffer.hasRemaining()) {
+            val available = inputBuffer.remaining()
+            val drop = (pendingDropBytes / bytesPerFrame * bytesPerFrame).coerceAtMost(available)
+            inputBuffer.position(inputBuffer.position() + drop)
+            pendingDropBytes -= drop
         }
         if (!inputBuffer.hasRemaining()) {
             if (!logged) { logged = true }
@@ -86,7 +93,8 @@ class AudioDelayProcessor : BaseAudioProcessor() {
     }
 
     override fun onFlush() {
-        appliedMs = AudioDelayBus.ms
+        appliedMs = 0
+        pendingDropBytes = 0
     }
 }
 
@@ -112,14 +120,24 @@ class PreferSoftwareCodecSelector : MediaCodecSelector {
 class NabdRenderersFactory(
     context: Context,
     decoder: DecoderMode,
-    private val delay: AudioDelayProcessor,
-    softAudio: Boolean = false
+    private val delay: AudioDelayProcessor
 ) : DefaultRenderersFactory(context) {
     init {
         setExtensionRendererMode(EXTENSION_RENDERER_MODE_OFF)
         setEnableDecoderFallback(true)
         if (decoder == DecoderMode.Software) setMediaCodecSelector(PreferSoftwareCodecSelector())
     }
+
+    /** Attach the configured PCM processor to Media3's actual audio output pipeline. */
+    override fun buildAudioSink(
+        context: Context,
+        enableFloatOutput: Boolean,
+        enableAudioOutputPlaybackParams: Boolean
+    ): AudioSink = DefaultAudioSink.Builder(context)
+        .setAudioProcessors(arrayOf(delay))
+        .setEnableFloatOutput(enableFloatOutput)
+        .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+        .build()
 }
 
 /**
@@ -157,7 +175,7 @@ fun buildPlayer(ctx: Context, store: Store, live: Boolean): ExoPlayer {
 
     AudioDelayBus.ms = store.audioDelayMs
     val delay = AudioDelayProcessor()
-    val renderers = NabdRenderersFactory(ctx, DecoderMode.of(store.decoderMode), delay, store.softAudio)
+    val renderers = NabdRenderersFactory(ctx, DecoderMode.of(store.decoderMode), delay)
 
     val builder = ExoPlayer.Builder(ctx, renderers)
         .setMediaSourceFactory(DefaultMediaSourceFactory(ctx).setDataSourceFactory(DefaultDataSource.Factory(ctx, http)))
