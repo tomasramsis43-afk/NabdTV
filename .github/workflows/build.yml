@@ -12,7 +12,7 @@ concurrency:
 jobs:
   room-migration-test:
     name: Room migration instrumentation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -26,7 +26,8 @@ jobs:
       - name: Run Room migration test on Android emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 35
+          api-level: 34
+          target: google_apis
           arch: x86_64
           profile: pixel_2
           script: gradle connectedDebugAndroidTest --no-daemon
