@@ -27,20 +27,26 @@ function sendJson(res, status, data) {
 }
 
 function rateAllowed(req, limit, windowMs = 60_000) {
+  // Render's proxy appends the client address to X-Forwarded-For. Use the
+  // right-most address; the left-most value can be supplied by the caller.
   const forwarded = req.headers["x-forwarded-for"];
-  const ip = (typeof forwarded === "string" ? forwarded.split(",")[0].trim() : req.socket.remoteAddress) || "unknown";
+  const chain = typeof forwarded === "string" ? forwarded.split(",").map((part) => part.trim()).filter(Boolean) : [];
+  const ip = chain.at(-1) || req.socket.remoteAddress || "unknown";
   const now = Date.now();
+
   let entry = buckets.get(ip);
   if (!entry || now - entry.startedAt >= windowMs) {
+    // Bound memory even if a client rotates/spoofs forwarded addresses.
+    if (!entry && buckets.size >= 10_000) {
+      for (const [key, value] of buckets) {
+        if (now - value.startedAt >= windowMs) buckets.delete(key);
+      }
+      if (buckets.size >= 10_000) buckets.delete(buckets.keys().next().value);
+    }
     entry = { startedAt: now, count: 0 };
     buckets.set(ip, entry);
   }
   entry.count += 1;
-  if (buckets.size > 10_000) {
-    for (const [key, value] of buckets) {
-      if (now - value.startedAt >= windowMs) buckets.delete(key);
-    }
-  }
   return entry.count <= limit;
 }
 
