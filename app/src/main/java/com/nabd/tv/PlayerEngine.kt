@@ -44,6 +44,7 @@ class AudioDelayProcessor : BaseAudioProcessor() {
     private var appliedMs = 0
     private var pendingDropBytes = 0
     private var logged = false
+    private val silenceChunk = ByteArray(8 * 1024)
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         sampleRate = inputAudioFormat.sampleRate.coerceAtLeast(1)
@@ -70,8 +71,15 @@ class AudioDelayProcessor : BaseAudioProcessor() {
                 if (silenceBytes > 0) {
                     // Insert silence once at the beginning of the PCM stream.
                     val remaining = inputBuffer.remaining()
-                    val out = replaceOutputBuffer(silenceBytes + remaining)
-                    repeat(silenceBytes) { out.put(0) }
+                    val totalBytes = silenceBytes.toLong() + remaining.toLong()
+                    check(totalBytes <= Int.MAX_VALUE) { "Audio delay output buffer is too large" }
+                    val out = replaceOutputBuffer(totalBytes.toInt())
+                    var remainingSilence = silenceBytes
+                    while (remainingSilence > 0) {
+                        val count = minOf(remainingSilence, silenceChunk.size)
+                        out.put(silenceChunk, 0, count)
+                        remainingSilence -= count
+                    }
                     out.put(inputBuffer)
                     out.flip()
                     inputBuffer.position(inputBuffer.limit())
