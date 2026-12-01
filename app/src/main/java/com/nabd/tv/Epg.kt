@@ -19,6 +19,34 @@ object EpgParser {
         override fun initialValue() = SimpleDateFormat("yyyyMMddHHmmss Z", Locale.US)
     }
 
+    /** Disable DTD/entity declarations when supported by the platform parser. */
+    private fun newParser(): XmlPullParser = Xml.newPullParser().apply {
+        runCatching { setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false) }
+    }
+
+    /** Read at most [maxChars] text characters without using nextText()'s unbounded String accumulation. */
+    private fun readTextBounded(parser: XmlPullParser, maxChars: Int): String {
+        val out = StringBuilder(minOf(maxChars, 128))
+        var depth = 1
+        while (depth > 0) {
+            when (parser.next()) {
+                XmlPullParser.START_TAG -> depth++
+                XmlPullParser.END_TAG -> depth--
+                XmlPullParser.TEXT,
+                XmlPullParser.CDSECT,
+                XmlPullParser.ENTITY_REF,
+                XmlPullParser.IGNORABLE_WHITESPACE -> {
+                    if (out.length < maxChars) {
+                        val text = parser.text.orEmpty()
+                        out.append(text, 0, minOf(text.length, maxChars - out.length))
+                    }
+                }
+                XmlPullParser.END_DOCUMENT -> break
+            }
+        }
+        return out.toString()
+    }
+
     private fun time(s: String?): Long {
         var t = s?.trim().orEmpty()
         if (t.isEmpty()) return 0L
@@ -32,7 +60,7 @@ object EpgParser {
     fun readChannels(input: InputStream): ChannelIndex {
         val ids = HashMap<String, String>()
         val names = HashMap<String, String>()
-        val p = Xml.newPullParser()
+        val p = newParser()
         p.setInput(input, null)
         var cur: String? = null
         var ev = p.eventType
@@ -44,7 +72,7 @@ object EpgParser {
                         cur?.let { ids.putIfAbsent(it.lowercase(Locale.ROOT), it) }
                     }
                     "display-name" -> if (cur != null && names.size < MAX_CHANNEL_NAMES) {
-                        val n = Classifier.normalize(p.nextText().take(MAX_DISPLAY_NAME_CHARS))
+                        val n = Classifier.normalize(readTextBounded(p, MAX_DISPLAY_NAME_CHARS))
                         if (n.isNotEmpty()) names.putIfAbsent(n, cur)
                     }
                     "programme" -> return ChannelIndex(ids, names)
@@ -77,8 +105,8 @@ object EpgParser {
                             title = null
                             desc = ""
                         }
-                        "title" -> if (ch != null && title == null) title = p.nextText().take(MAX_TITLE_CHARS)
-                        "desc" -> if (ch != null && desc.isEmpty()) desc = p.nextText().take(400)
+                        "title" -> if (ch != null && title == null) title = readTextBounded(p, MAX_TITLE_CHARS)
+                        "desc" -> if (ch != null && desc.isEmpty()) desc = readTextBounded(p, 400)
                     }
                 } else if (ev == XmlPullParser.END_TAG && p.name == "programme") {
                     parsedProgrammes++
