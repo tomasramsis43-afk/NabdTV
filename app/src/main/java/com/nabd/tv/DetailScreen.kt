@@ -226,7 +226,7 @@ fun DetailScreen(vm: AppViewModel) {
                             } catch (_: Exception) { vm.say(S(R.string.detail_no_viewer)) }
                         }
                     }
-                    val versions by produceState(emptyList<Channel>(), c.url) { value = withContext(Dispatchers.Default) { vm.versionsOf(c) } }
+                    val versions by produceState(emptyList<Channel>(), c.url) { this.value = withContext(Dispatchers.Default) { vm.versionsOf(c) } }
                     if (versions.isNotEmpty()) {
                         Spacer(Modifier.height(10.dp))
                         VersionChips(vm, c, versions)
