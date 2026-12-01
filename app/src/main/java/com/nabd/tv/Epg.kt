@@ -51,7 +51,27 @@ object EpgParser {
         var t = s?.trim().orEmpty()
         if (t.isEmpty()) return 0L
         if (t.length == 14) t += " +0000"
-        return try { fmt.get()?.parse(t)?.time ?: 0L } catch (e: Exception) { 0L }
+        return try {
+            fmt.get()?.apply { isLenient = false }?.parse(t)?.time ?: 0L
+        } catch (e: Exception) { 0L }
+    }
+
+    /** Reads an element's text without materialising an arbitrarily large XMLTV title/description. */
+    private fun readTextLimited(parser: XmlPullParser, maxChars: Int): String {
+        val elementDepth = parser.depth
+        val out = StringBuilder(minOf(maxChars, 256))
+        while (true) {
+            when (parser.next()) {
+                XmlPullParser.TEXT, XmlPullParser.CDSECT, XmlPullParser.ENTITY_REF -> {
+                    if (out.length < maxChars) {
+                        val remaining = maxChars - out.length
+                        out.append(parser.text.orEmpty().take(remaining))
+                    }
+                }
+                XmlPullParser.END_TAG -> if (parser.depth == elementDepth) return out.toString()
+                XmlPullParser.END_DOCUMENT -> return out.toString()
+            }
+        }
     }
 
     class ChannelIndex(val ids: Map<String, String>, val names: Map<String, String>)
