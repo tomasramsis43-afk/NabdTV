@@ -19,7 +19,7 @@ Android backup is switched off for the app, so this data is not copied to Google
 | Developer's device counter (Cloudflare Worker) | **Disabled in this build**: the counter URL is blank, so the app sends no counter requests. If a counter endpoint is configured in a future build, the setting controls whether the app sends the install/weekly hit. | No counter data is sent by this build. |
 | Sentry | Only if **you** enter a Sentry address in Settings | A crash log with credentials removed |
 
-The app contains no advertising and no analytics SDK. The device counter above is the only thing the developer receives, and it is a plain number.
+The app contains no advertising and no analytics SDK. In this build, the developer's device counter is disabled and receives no requests.
 
 ## Local pairing
 When you choose "pair with phone", the TV opens a small HTTP web server on your local network. Its QR link contains a cryptographically random, single-use token that expires after five minutes; the server also checks the Host and same-origin request and closes after a successful submission. **HTTP does not encrypt the form contents on the local network**: only pair devices on a trusted private Wi-Fi/LAN, never on public or shared networks. Stop pairing on the TV if you do not intend to use it.
