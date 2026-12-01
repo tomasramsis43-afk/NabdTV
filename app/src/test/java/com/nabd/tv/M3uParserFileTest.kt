@@ -32,4 +32,22 @@ class M3uParserFileTest {
         val g = tmp.newFile("garbage.m3u").apply { writeText("\u0000\u0001 not a playlist\n<html>\n") }
         assertEquals(0, M3uParser.parseFile(g).size)
     }
+
+    @Test fun ignoresOversizedLinesWithoutPairingTheirUrl() {
+        val huge = "#EXTINF:-1," + "x".repeat(M3uParser.MAX_LINE_CHARS)
+        val parsed = M3uParser.parse(sequenceOf(huge, "http://h/orphan.ts",
+            "#EXTINF:-1,Valid", "http://h/valid.ts"))
+        assertEquals(1, parsed.size)
+        assertEquals("Valid", parsed.single().name)
+    }
+
+    @Test fun capsChannelCountForUntrustedPlaylists() {
+        val lines = sequence {
+            repeat(M3uParser.MAX_CHANNELS + 1) { n ->
+                yield("#EXTINF:-1,Channel $n")
+                yield("http://h/$n.ts")
+            }
+        }
+        assertEquals(M3uParser.MAX_CHANNELS, M3uParser.parse(lines).size)
+    }
 }
