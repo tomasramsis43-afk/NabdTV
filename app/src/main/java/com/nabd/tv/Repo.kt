@@ -191,8 +191,8 @@ class Repo(private val ctx: Context, val store: Store) {
         val sb = StringBuilder("#EXTM3U\n")
         for (i in 0 until minOf(streams.length(), XtreamLimits.MAX_ITEM_COUNT)) {
             val s = streams.getJSONObject(i)
-            val id = str(s, "stream_id").take(XtreamLimits.MAX_ID_CHARS)
-            if (id.isBlank()) continue
+            val id = str(s, "stream_id")
+            if (!XtreamLimits.isSafeId(id)) continue
             val days = if (str(s, "tv_archive") == "1") str(s, "tv_archive_duration").toIntOrNull()?.coerceIn(0, 3650) ?: 0 else 0
             val record = buildString {
                 append("#EXTINF:-1 tvg-id=\"").append(a(str(s, "epg_channel_id").take(XtreamLimits.MAX_FIELD_CHARS)))
@@ -287,7 +287,7 @@ class Repo(private val ctx: Context, val store: Store) {
         val sb = StringBuilder("#EXTM3U\n")
         for (i in 0 until minOf(arr.length(), XtreamLimits.MAX_ITEM_COUNT)) {
             val s = arr.getJSONObject(i)
-            val u = url(s)?.take(XtreamLimits.MAX_URL_CHARS) ?: continue
+            val u = url(s)?.takeIf { it.length <= XtreamLimits.MAX_URL_CHARS } ?: continue
             val rating = ratingOf(s).take(32)
             val logo = iconFields.firstOrNull { str(s, it).isNotBlank() }?.let { str(s, it).take(XtreamLimits.MAX_FIELD_CHARS) } ?: ""
             val record = buildString {
@@ -315,7 +315,8 @@ class Repo(private val ctx: Context, val store: Store) {
         if (names.isNotEmpty()) setGroupOrder("movie", names.values)
         val t = buildM3u(JSONArray(api("get_vod_streams")), names, listOf("cover", "stream_icon")) { s ->
             val id = str(s, "stream_id")
-            if (id.isBlank()) null else "$b/movie/$u/$p/$id.${str(s, "container_extension").ifBlank { "mp4" }}"
+            val ext = XtreamLimits.safeExtension(str(s, "container_extension"))
+            if (!XtreamLimits.isSafeId(id)) null else "$b/movie/$u/$p/$id.$ext"
         }
         val list = M3uParser.parse(t)
         store(list, "movie")
@@ -330,7 +331,7 @@ class Repo(private val ctx: Context, val store: Store) {
         if (names.isNotEmpty()) setGroupOrder("series", names.values)
         val t = buildM3u(JSONArray(api("get_series")), names, listOf("cover", "stream_icon")) { s ->
             val id = str(s, "series_id")
-            if (id.isBlank()) null else "series:$id"
+            if (!XtreamLimits.isSafeId(id)) null else "series:$id"
         }
         val list = M3uParser.parse(t)
         store(list, "series")
@@ -349,9 +350,9 @@ class Repo(private val ctx: Context, val store: Store) {
             for (i in 0 until arr.length()) {
                 if (accepted >= XtreamLimits.MAX_EPISODE_COUNT) break
                 val e = arr.getJSONObject(i)
-                val id = str(e, "id").take(XtreamLimits.MAX_ID_CHARS)
-                if (id.isBlank()) continue
-                val ext = str(e, "container_extension").take(12).ifBlank { "mp4" }
+                val id = str(e, "id")
+                if (!XtreamLimits.isSafeId(id)) continue
+                val ext = XtreamLimits.safeExtension(str(e, "container_extension"))
                 val info = e.optJSONObject("info")
                 out += Episode(
                     k.toIntOrNull() ?: 0, str(e, "episode_num").toIntOrNull() ?: (i + 1),
