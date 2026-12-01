@@ -28,10 +28,14 @@ internal object XtreamLimits {
     private val safeId = Regex("[A-Za-z0-9_-]{1,128}")
     private val safeExtension = Regex("[A-Za-z0-9]{1,12}")
 
-    internal fun isSafeProviderBase(value: String): Boolean =
-        value.length in 1..MAX_PROVIDER_BASE_CHARS &&
-            (value.startsWith("http://", ignoreCase = true) || value.startsWith("https://", ignoreCase = true)) &&
-            value.none { it.isWhitespace() || it.isISOControl() }
+    internal fun isSafeProviderBase(value: String): Boolean {
+        if (value.length !in 1..MAX_PROVIDER_BASE_CHARS ||
+            !(value.startsWith("http://", ignoreCase = true) || value.startsWith("https://", ignoreCase = true)) ||
+            value.any { it.isWhitespace() || it.isISOControl() }
+        ) return false
+        val authority = value.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
+        return authority.isNotBlank()
+    }
 
     internal fun isSafeCredential(value: String): Boolean =
         value.length in 1..MAX_CREDENTIAL_CHARS && value.none { it.isISOControl() }
