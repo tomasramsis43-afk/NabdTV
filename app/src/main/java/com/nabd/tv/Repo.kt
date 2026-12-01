@@ -9,13 +9,40 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import okhttp3.ResponseBody
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
+
+/** Maximum decoded provider response kept in memory (M3U / Xtream JSON). */
+internal const val MAX_PROVIDER_RESPONSE_BYTES = 64L * 1024 * 1024
+
+/** Reads a provider response with a hard decoded-byte cap, including chunked and gzip responses. */
+internal fun readBoundedProviderResponse(body: ResponseBody, maxBytes: Long = MAX_PROVIDER_RESPONSE_BYTES): String {
+    require(maxBytes >= 0) { "maxBytes must not be negative" }
+    val declared = body.contentLength()
+    if (declared > maxBytes) throw IOException("Provider response exceeds the limit")
+    val output = ByteArrayOutputStream(if (declared in 0..Int.MAX_VALUE.toLong()) declared.toInt() else 8192)
+    body.byteStream().use { input ->
+        val buffer = ByteArray(16 * 1024)
+        var total = 0L
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            if (total > maxBytes) throw IOException("Provider response exceeds the limit")
+            output.write(buffer, 0, count)
+        }
+    }
+    val charset = body.contentType()?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
+    return String(output.toByteArray(), charset)
+}
 
 /** User-Agent that the provider accepted (shared with the video player). */
 @Volatile var httpUa = "IPTVSmartersPro"
@@ -150,7 +177,7 @@ class Repo(private val ctx: Context, val store: Store) {
         for (agent in agents) {
             val req = Request.Builder().url(url).header("User-Agent", agent).header("Accept", "*/*").build()
             http.newCall(req).execute().use { r ->
-                if (r.isSuccessful) { httpUa = agent; prefs.edit().putString("ua", agent).apply(); return r.body!!.string() }
+                if (r.isSuccessful) { httpUa = agent; prefs.edit().putString("ua", agent).apply(); return readBoundedProviderResponse(r.body ?: error("empty response")) }
                 last = r.code
             }
             if (last != 401 && last != 403 && last != 429 && last != 456) break
