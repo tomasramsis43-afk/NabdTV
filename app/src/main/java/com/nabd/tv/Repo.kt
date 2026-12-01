@@ -134,7 +134,13 @@ class Repo(private val ctx: Context, val store: Store) {
 
     internal fun xt(): Triple<String, String, String>? {
         val p = xtream.split("\n")
-        return if (p.size == 3) Triple(p[0], p[1], p[2]) else null
+        if (p.size != 3) return null
+        val (base, user, pass) = p
+        if (!XtreamLimits.isSafeProviderBase(base) ||
+            !XtreamLimits.isSafeCredential(user) ||
+            !XtreamLimits.isSafeCredential(pass)
+        ) return null
+        return Triple(base.trimEnd('/'), user, pass)
     }
 
     private val agents = listOf(
@@ -160,7 +166,7 @@ class Repo(private val ctx: Context, val store: Store) {
 
     internal fun str(o: JSONObject, k: String) = if (o.isNull(k)) "" else o.optString(k)
 
-    private fun a(x: String) = x.replace('"', '\'').replace('\n', ' ')
+    private fun a(x: String) = XtreamLimits.sanitizeAttribute(x)
 
     private fun api(action: String, extra: String = "", maxBytes: Long = XtreamLimits.MAX_RESPONSE_BYTES): String {
         val (b, u, p) = xt() ?: error("Xtream login is not set")
@@ -185,7 +191,8 @@ class Repo(private val ctx: Context, val store: Store) {
 
     /** Xtream player_api.php (lighter and less blocked than get.php) → M3U text, including archive info. */
     private fun loadXtream(): String {
-        val (base, user, pass) = xt() ?: error("Xtream login is not set")
+        val (base, user, pass) = xt() ?: error("Xtream login is missing or exceeds safe limits")
+        val extension = XtreamLimits.safeExtension(liveExt)
         val names = categories("get_live_categories")
         if (names.isNotEmpty()) setGroupOrder("live", names.values)
         val streams = JSONArray(api("get_live_streams"))
@@ -204,7 +211,7 @@ class Repo(private val ctx: Context, val store: Store) {
                     .append("\" tn-added=\"").append(str(s, "added").toLongOrNull() ?: 0L)
                     .append("\" group-title=\"").append(a((names[str(s, "category_id")] ?: "Other").take(XtreamLimits.MAX_NAME_CHARS)))
                     .append("\",").append(a(str(s, "name").take(XtreamLimits.MAX_NAME_CHARS))).append('\n')
-                append("$base/live/$user/$pass/$id.$liveExt\n")
+                append("$base/live/${Uri.encode(user)}/${Uri.encode(pass)}/$id.$extension\n")
             }
             XtreamLimits.appendRecord(sb, record)
         }
@@ -271,7 +278,7 @@ class Repo(private val ctx: Context, val store: Store) {
         val (b, u, pass) = xt() ?: return null
         val fmt = SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
         val minutes = ((p.stop - p.start) / 60_000L).coerceAtLeast(1)
-        return "$b/timeshift/$u/$pass/$minutes/${fmt.format(Date(p.start + offset))}/${streamIdOf(c.url)}.ts"
+        return "$b/timeshift/${Uri.encode(u)}/${Uri.encode(pass)}/$minutes/${fmt.format(Date(p.start + offset))}/${streamIdOf(c.url)}.ts"
     }
 
     /* ───────────── VOD ───────────── */
@@ -319,7 +326,7 @@ class Repo(private val ctx: Context, val store: Store) {
         val t = buildM3u(JSONArray(api("get_vod_streams")), names, listOf("cover", "stream_icon")) { s ->
             val id = str(s, "stream_id")
             val ext = XtreamLimits.safeExtension(str(s, "container_extension"))
-            if (!XtreamLimits.isSafeId(id)) null else "$b/movie/$u/$p/$id.$ext"
+            if (!XtreamLimits.isSafeId(id)) null else "$b/movie/${Uri.encode(u)}/${Uri.encode(p)}/$id.$ext"
         }
         val list = M3uParser.parse(t)
         store(list, "movie")
@@ -360,7 +367,7 @@ class Repo(private val ctx: Context, val store: Store) {
                 val info = e.optJSONObject("info")
                 out += Episode(
                     k.toIntOrNull() ?: 0, str(e, "episode_num").toIntOrNull() ?: (i + 1),
-                    str(e, "title").take(XtreamLimits.MAX_NAME_CHARS), "$b/series/$u/$p/$id.$ext",
+                    str(e, "title").take(XtreamLimits.MAX_NAME_CHARS), "$b/series/${Uri.encode(u)}/${Uri.encode(p)}/$id.$ext",
                     info?.let { str(it, "plot").take(XtreamLimits.MAX_FIELD_CHARS) } ?: "",
                     info?.let { str(it, "movie_image").take(XtreamLimits.MAX_FIELD_CHARS).ifBlank { null } }
                 )
