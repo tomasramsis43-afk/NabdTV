@@ -2,6 +2,8 @@ package com.nabd.tv
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -15,8 +17,9 @@ class SecretTest {
     @Test
     fun isEncryptedPrefix() {
         assertFalse(Secret.isEncrypted("plain"))
-        // On JVM (API level 0) enc returns plain; isEncrypted false
-        assertFalse(Secret.isEncrypted(Secret.enc("hello")))
+        // Keystore is unavailable in JVM tests; encryption must fail rather than return plaintext.
+        assertThrows(Secret.SecretException::class.java) { Secret.enc("hello") }
+        assertNull(Secret.encOrNull("hello"))
     }
 
     @Test
