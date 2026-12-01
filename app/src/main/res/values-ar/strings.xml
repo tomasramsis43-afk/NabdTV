@@ -7,6 +7,8 @@
     <string name="detail_type_movie">فيلم</string>
     <string name="detail_play">▶ تشغيل</string>
     <string name="detail_resume">▶ استكمال (%1$d د)</string>
+    <string name="detail_continue_ep">▶ متابعة %1$s (%2$d د)</string>
+    <string name="detail_continue_ep_next">▶ متابعة %1$s</string>
     <string name="detail_fav_on">★ في المفضلة</string>
     <string name="detail_fav_off">☆ مفضلة</string>
     <string name="detail_cast">بطولة: %1$s</string>

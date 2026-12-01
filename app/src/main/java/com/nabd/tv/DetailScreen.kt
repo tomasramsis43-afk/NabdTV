@@ -62,6 +62,10 @@ import coil.compose.AsyncImage
 fun DetailScreen(vm: AppViewModel) {
     val c = vm.detail ?: return
     val isSeries = kindOf(c) == Kind.Series
+    // Series with a current episode (in progress, or the next one after a finished episode): drives the "continue" button.
+    val contItem = if (isSeries) vm.continueItems.firstOrNull { it.seriesUrl == c.url }?.takeIf { ci ->
+        !(vm.historyByUrl[ci.episodeUrl]?.finished == true && vm.episodes.isNotEmpty() && VmLogic.nextEpisode(vm.episodes, ci.episodeUrl) == null)
+    } else null
     val info = vm.info
     BackHandler { vm.closeDetail() }
     // Full-page details: opened by pressing the synopsis box; Back closes it (registered later, so it wins over closeDetail).
@@ -172,7 +176,7 @@ fun DetailScreen(vm: AppViewModel) {
                             vm.stepDetail(if (e.key == androidx.compose.ui.input.key.Key.DirectionRight) 1 else -1); true
                         } else if (d.tv && e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && e.key == androidx.compose.ui.input.key.Key.DirectionDown) {
                             // Down from the artwork always lands on the first (leftmost) button: Play, or Favourite on a series page.
-                            runCatching { (if (isSeries) favFocus else playFocus).requestFocus() }.isSuccess
+                            runCatching { (if (isSeries && contItem == null) favFocus else playFocus).requestFocus() }.isSuccess
                         } else false
                     }
                     .padding(horizontal = maxOf(edge.start, edge.end)),
@@ -211,6 +215,17 @@ fun DetailScreen(vm: AppViewModel) {
                         },
                         horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.Start), verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        if (isSeries && contItem != null) {
+                            val ci = contItem
+                            val th = vm.historyByUrl[ci.episodeUrl]
+                            val epLabel = tr(R.string.ep_label, ci.season, ci.num)
+                            val label = if (th != null && !th.finished && th.position > 10_000) tr(R.string.detail_continue_ep, epLabel, th.position / 60000)
+                                else tr(R.string.detail_continue_ep_next, epLabel)
+                            MBtn(label, tint = buttonTone(btnPal.primary), modifier = Modifier.focusRequester(playFocus)) {
+                                val ep = vm.episodes.firstOrNull { it.url == ci.episodeUrl }
+                                if (ep != null) { vm.epFocusUrl = ep.url; vm.selectSeason(ep.season); vm.playEpisode(c, ep) } else vm.playContinue(ci)
+                            }
+                        }
                         if (!isSeries) {
                             val h = vm.store.historyOf(c.url)
                             val label = if (h != null && !h.finished && h.position > 10_000) tr(R.string.detail_resume, h.position / 60000) else tr(R.string.detail_play)
