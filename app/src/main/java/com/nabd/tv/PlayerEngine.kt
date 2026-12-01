@@ -312,7 +312,7 @@ private fun trackLabel(f: Format, index: Int): String {
     val lang = languageName(f.language)
     val extras = ArrayList<String>()
     if (!lang.isNullOrBlank()) extras += lang
-    if (f.label != null && f.label != lang) extras += f.label
+    if (f.label != null && f.label != lang) extras += f.label ?: ""
     if (f.channelCount > 0) extras += if (f.channelCount == 1) S(R.string.a_42e49f89) else S(R.string.x_channels_n, f.channelCount)
     if (f.sampleRate > 0) extras += "${f.sampleRate / 1000} kHz"
     if (f.bitrate > 0) extras += "${f.bitrate / 1000} kbps"
