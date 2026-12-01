@@ -19,6 +19,8 @@ import java.security.MessageDigest
 
 /** In-app update from the repo's latest GitHub Release (tag v2.0.<build>, asset *.apk). */
 object Updater {
+    private const val MAX_UPDATE_METADATA_BYTES = 1024L * 1024
+    private const val MAX_APK_DOWNLOAD_BYTES = 100L * 1024 * 1024
     private const val API = "https://nabdtv-update-server.onrender.com/api/v1/releases/latest"
     private const val UPDATE_SERVER = "https://nabdtv-update-server.onrender.com"
 
@@ -36,7 +38,7 @@ object Updater {
         val req = Request.Builder().url(API).header("User-Agent", "NabdTV").header("Accept", "application/json").build()
         http.newCall(req).execute().use { r ->
             if (!r.isSuccessful) error("Update server HTTP ${r.code}")
-            val o = JSONObject((r.body ?: error("empty response")).string())
+            val o = JSONObject((r.body ?: error("empty response")).readUtf8Limited(MAX_UPDATE_METADATA_BYTES))
             val tag = o.optString("tag")
             val build = o.optString("version").substringAfterLast('.').toIntOrNull()
                 ?: tag.substringAfterLast('.').toIntOrNull()
@@ -59,29 +61,36 @@ object Updater {
     suspend fun download(ctx: Context, http: OkHttpClient, rel: Release, onProgress: (Int) -> Unit): File = withContext(Dispatchers.IO) {
         val dir = File(ctx.cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
         val out = File(dir, "NabdTV-${rel.build}.apk")
-        http.newCall(Request.Builder().url(rel.apkUrl).header("User-Agent", "NabdTV").build()).execute().use { r ->
-            if (!r.isSuccessful) error("HTTP ${r.code}")
-            val body = r.body ?: error("empty response")
-            val total = body.contentLength()
-            var done = 0L
-            var last = -1
-            val md = MessageDigest.getInstance("SHA-256")
-            body.byteStream().use { i ->
-                out.outputStream().use { o ->
-                    val buf = ByteArray(64 * 1024)
-                    while (true) {
-                        val n = i.read(buf)
-                        if (n < 0) break
-                        o.write(buf, 0, n); md.update(buf, 0, n); done += n
-                        if (total > 0) { val p = (done * 100 / total).toInt(); if (p != last) { last = p; onProgress(p) } }
+        try {
+            http.newCall(Request.Builder().url(rel.apkUrl).header("User-Agent", "NabdTV").build()).execute().use { r ->
+                if (!r.isSuccessful) error("HTTP ${r.code}")
+                val body = r.body ?: error("empty response")
+                val total = body.contentLength()
+                if (total > MAX_APK_DOWNLOAD_BYTES) error("APK exceeds the download size limit")
+                var done = 0L
+                var last = -1
+                val md = MessageDigest.getInstance("SHA-256")
+                body.byteStream().use { i ->
+                    out.outputStream().use { o ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = i.read(buf)
+                            if (n < 0) break
+                            if (done + n > MAX_APK_DOWNLOAD_BYTES) error("APK exceeds the download size limit")
+                            o.write(buf, 0, n); md.update(buf, 0, n); done += n
+                            if (total > 0) { val p = (done * 100 / total).toInt(); if (p != last) { last = p; onProgress(p) } }
+                        }
                     }
                 }
+                // Refuse a corrupted or tampered download before it can ever reach the installer.
+                val expected = rel.sha256
+                if (expected == null) error("no checksum published for this release")
+                val got = md.digest().joinToString("") { "%02x".format(it) }
+                if (got != expected) error("checksum mismatch")
             }
-            // Refuse a corrupted or tampered download before it can ever reach the installer.
-            val expected = rel.sha256
-            if (expected == null) { out.delete(); error("no checksum published for this release") }
-            val got = md.digest().joinToString("") { "%02x".format(it) }
-            if (got != expected) { out.delete(); error("checksum mismatch") }
+        } catch (e: Exception) {
+            out.delete()
+            throw e
         }
         out
     }
