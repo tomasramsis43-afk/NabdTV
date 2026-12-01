@@ -211,7 +211,7 @@ class Repo(private val ctx: Context, val store: Store) {
                     .append("\" tn-added=\"").append(str(s, "added").toLongOrNull() ?: 0L)
                     .append("\" group-title=\"").append(a((names[str(s, "category_id")] ?: "Other").take(XtreamLimits.MAX_NAME_CHARS)))
                     .append("\",").append(a(str(s, "name").take(XtreamLimits.MAX_NAME_CHARS))).append('\n')
-                append("$base/live/$user/$pass/$id.$liveExt\n")
+                append("$base/live/$user/$pass/$id.$extension\n")
             }
             XtreamLimits.appendRecord(sb, record)
         }
