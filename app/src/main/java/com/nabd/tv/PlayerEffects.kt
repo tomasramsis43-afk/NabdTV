@@ -252,7 +252,11 @@ internal fun PlayerCore.EngineEffects() {
 
     // Each engine rebuild creates a new ExoPlayer; the old one must be released (audio focus, decoder, network).
     DisposableEffect(player) {
-        onDispose { runCatching { player.playWhenReady = false; player.release() } }   // silence at once, even if release waits on the network
+        onDispose {
+            // Silence at once; the blocking release runs right after the next frame so leaving the player is not held up by the decoder / network.
+            runCatching { player.playWhenReady = false; player.setVideoSurface(null) }
+            android.os.Handler(android.os.Looper.getMainLooper()).post { runCatching { player.release() } }
+        }
     }
 
     // The connection came back while playback is stopped by an error: try once more by itself instead of waiting for the viewer to press Retry.
@@ -414,7 +418,7 @@ internal fun PlayerCore.SessionEffects() {
 
     LaunchedEffect(ui.hudText) {
         if (ui.hudText.isNotEmpty()) {
-            delay(1_100)
+            delay(if (ui.hudText.length > 20) 2_000 else 1_100)
             if (ui.hudText.isNotEmpty()) ui.hudText = ""
         }
     }
@@ -480,6 +484,7 @@ internal fun PlayerCore.SessionEffects() {
 
     KeepScreenOn()
 
+    var lastBackAt by remember { mutableLongStateOf(0L) }
     BackHandler {
         when {
             // One press closes ONE open layer; with nothing open it leaves. The resume prompt, the next-episode card,
@@ -493,7 +498,14 @@ internal fun PlayerCore.SessionEffects() {
             ui.panel -> { ui.panel = false; runCatching { rootFocus.requestFocus() } }
             ui.locked -> { ui.lockHint = true; hud(S(R.string.a_8d3dacb8)) }
             vod && ui.overlay && dev.tv -> { ui.overlay = false; runCatching { rootFocus.requestFocus() } }
-            else -> vm.stop()
+            ui.error != null || ui.ended -> vm.stop()
+            else -> {
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - lastBackAt <= BACK_EXIT_WINDOW_MS) vm.stop()
+                else { lastBackAt = now; hud(S(R.string.player_back_again)) }
+            }
         }
     }
 }
+
+private const val BACK_EXIT_WINDOW_MS = 2_000L

@@ -191,7 +191,7 @@ fun AppViewModel.stop() {
     sleepAt = 0L; history = store.history(); restoreFocus = true; screen = back
     // Re-deriving every list (tens of thousands of channels) on the main thread made the way back from the player
     // take seconds. History is observable state, so shelves refresh on their own; lists only depend on health when these are on.
-    if (store.hideDead || store.mergeDuplicates) bump()
+    if (store.hideDead || store.mergeDuplicates) bumpWarm()
     refreshRecs()
 }
 

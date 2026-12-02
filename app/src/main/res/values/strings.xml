@@ -805,4 +805,5 @@
     <string name="gauth_sign_in">تسجيل الدخول بجوجل</string>
     <string name="gauth_sign_out">تسجيل الخروج</string>
     <string name="gauth_failed">تعذّر تسجيل الدخول بجوجل</string>
+    <string name="player_back_again">اضغط رجوع مرة أخرى للخروج من المشغّل</string>
 </resources>

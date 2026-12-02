@@ -576,10 +576,13 @@ class Store(private val ctx: Context) {
         }
     }
 
+    private val histWriter = java.util.concurrent.Executors.newSingleThreadExecutor()
+
     private fun saveHist() {
-        synchronized(storeLock) {
+        val snapshot = synchronized(storeLock) { hist().values.toList() }
+        histWriter.execute {
             val a = JSONArray()
-            hist().values.sortedByDescending { it.last }.take(400).forEach { e ->
+            snapshot.sortedByDescending { it.last }.take(400).forEach { e ->
                 a.put(JSONObject().put("u", e.url).put("n", e.name).put("l", e.logo ?: "").put("g", e.group)
                     .put("k", e.kind.name).put("p", e.position).put("d", e.duration).put("t", e.last).put("c", e.count))
             }

@@ -90,6 +90,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         internal set
     internal fun bump() { rev++ }
 
+    /** Same as [bump], but the filtered lists for the new revision are built off the main thread first, so the screen never waits on them. */
+    internal fun bumpWarm() {
+        viewModelScope.launch {
+            val next = rev + 1
+            val a = all; val m = movies; val sr = series
+            withContext(Dispatchers.Default) {
+                runCatching {
+                    if (a.isNotEmpty()) preLive = Pre(a, next, computeLive(a))
+                    if (m.isNotEmpty()) preMovie = Pre(m, next, computeVod(m))
+                    if (sr.isNotEmpty()) preSeries = Pre(sr, next, computeVod(sr))
+                }
+            }
+            rev = maxOf(rev, next - 1) + 1
+        }
+    }
+
     /** Re-derives the lists after a setting that changes what they show. */
     fun listsChanged() = bump()
 

@@ -35,7 +35,7 @@ class HealthChecker(private val repo: Repo, private val store: Store) {
         store.setHealth(url, HealthRecord(if (f >= 2) Health.Dead else Health.Slow, old?.latencyMs ?: 0, System.currentTimeMillis(), f))
     }
 
-    fun flush() = store.saveHealth()
+    fun flush() { Thread { synchronized(this) { runCatching { store.saveHealth() } } }.start() }
 
     /** Throttled active check. Returns the number of dead streams found. */
     suspend fun check(urls: List<String>, concurrency: Int = 3, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): Int =

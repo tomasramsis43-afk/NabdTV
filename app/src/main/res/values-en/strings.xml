@@ -805,4 +805,5 @@
     <string name="gauth_sign_in">Sign in with Google</string>
     <string name="gauth_sign_out">Sign out</string>
     <string name="gauth_failed">Google sign-in failed</string>
+    <string name="player_back_again">Press Back again to exit the player</string>
 </resources>
