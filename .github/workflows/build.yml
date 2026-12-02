@@ -29,6 +29,14 @@ jobs:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > app/nabd-release.jks; fi
+      - name: Print signing-key SHA-1 (public fingerprint, needed for Firebase)
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+        run: |
+          if [ -f app/nabd-release.jks ]; then
+            keytool -list -v -keystore app/nabd-release.jks -storepass "$KEYSTORE_PASS" -alias "${KEYSTORE_ALIAS:-jolo}" 2>/dev/null | grep -E "SHA1|SHA256" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Unit tests
         run: |
           set +e
