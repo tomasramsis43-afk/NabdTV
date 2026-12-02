@@ -109,33 +109,39 @@ fun VIcon(ic: VIc, tint: Color, size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** Round glass button; the focused one turns solid white and grows, so the remote position is never in doubt. */
+/**
+ * Flat icon button without a background. At rest the icon is soft grey (the primary one is white and larger); the focused
+ * one turns white, grows slightly and gets a short accent line under it, so the remote position is never in doubt.
+ */
 @Composable
 fun VodBtn(
     ic: VIc, modifier: Modifier = Modifier, size: Dp = 48.dp, primary: Boolean = false, enabled: Boolean = true,
     focusRequester: FocusRequester? = null, onFocus: () -> Unit = {}, onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (focused) 1.14f else 1f, tween(130), label = "vbtn")
-    val bg = when {
-        focused -> Color.White
-        primary -> Color(0x33FFFFFF)
-        else -> Color.Transparent
-    }
+    val sc by animateFloatAsState(if (focused) 1.12f else 1f, tween(130), label = "vbtn")
     val fg = when {
         !enabled -> Color(0x55FFFFFF)
-        focused -> Color(0xFF101522)
-        else -> Color.White
+        focused || primary -> Color.White
+        else -> Color(0xFFB4B2A9)
     }
     Box(
         modifier.size(size).scale(sc)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }
-            .clip(CircleShape).background(bg)
-            .then(if (focused) Modifier.border(2.dp, Color.White, CircleShape) else Modifier)
+            .clip(CircleShape)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { VIcon(ic, fg, size * 0.5f) }
+    ) {
+        VIcon(ic, fg, size * (if (primary) 0.62f else 0.5f))
+        if (focused) {
+            Box(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = size * 0.12f)
+                    .width(size * (if (primary) 0.5f else 0.4f)).height(2.dp)
+                    .clip(RoundedCornerShape(1.dp)).background(Accent)
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
