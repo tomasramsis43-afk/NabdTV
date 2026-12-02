@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "838530124253",
+    "project_id": "iptv-aa6e0",
+    "storage_bucket": "iptv-aa6e0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:838530124253:android:e222d2adaf527799144e34",
+        "android_client_info": {
+          "package_name": "com.jolo.tv"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "838530124253-86q1ge7sjbeh0vlgdc6h0erdh9oprlca.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC16MHFr-NTWaHkAtn6l9HzY_p3Anyyw7c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "838530124253-86q1ge7sjbeh0vlgdc6h0erdh9oprlca.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
