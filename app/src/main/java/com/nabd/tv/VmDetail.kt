@@ -37,7 +37,10 @@ fun AppViewModel.stepDetail(delta: Int): Boolean {
     return true
 }
 
-fun AppViewModel.openDetail(c: Channel) = guard(c) { showDetail(c, push = true) }
+fun AppViewModel.openDetail(c: Channel) = guard(c) {
+    if (store.clearNewEpisode(c.url)) bump()
+    showDetail(c, push = true)
+}
 
 internal fun AppViewModel.showDetail(c: Channel, push: Boolean) {
     if (screen == Screen.Detail) {

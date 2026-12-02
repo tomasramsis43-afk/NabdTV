@@ -18,7 +18,7 @@ object NewEpisodes {
     private const val CH = "nabd_new_episodes"
 
     suspend fun check(ctx: Context, store: Store, repo: Repo) {
-        if (!store.notifyNewEpisodes || !repo.hasXtream) return
+        if (!repo.hasXtream) return
         // Followed = favourites + every series in the watch history (what the Continue watching list is built from, most recent first) + Watch later.
         val watched = store.history().filter { it.kind == Kind.Series }.mapNotNull { store.epMeta(it.url)?.seriesUrl }
         val favs = VmLogic.followedSeries(store.favorites, watched, store.watchLater, 30)
@@ -31,7 +31,12 @@ object NewEpisodes {
             if (eps.isEmpty()) continue
             val prev = store.knownEpisodeCount(url)
             store.setKnownEpisodeCount(url, eps.size)
-            if (prev > 0 && eps.size > prev) notify(ctx, c, eps.size - prev, VmLogic.newestEpisode(eps))
+            if (prev > 0 && eps.size > prev) {
+                val newest = VmLogic.newestEpisode(eps)
+                // The Home row is filled whatever the notification switch says; only the notification itself obeys it.
+                store.addNewEpisode(url, eps.size - prev, newest?.season ?: 0, newest?.num ?: 0)
+                if (store.notifyNewEpisodes) notify(ctx, c, eps.size - prev, newest)
+            }
         }
     }
 

@@ -62,6 +62,7 @@
     <string name="pip_unsupported">This device does not support picture-in-picture</string>
     <string name="shelf_continue">Continue watching</string>
     <string name="shelf_new_movies">Latest movies</string>
+    <string name="shelf_new_episodes">New episodes</string>
     <string name="shelf_new_series">Latest series</string>
     <string name="group_all">All</string>
     <string name="group_fav">★ Favorites</string>

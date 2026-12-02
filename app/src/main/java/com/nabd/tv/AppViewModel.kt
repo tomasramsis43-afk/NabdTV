@@ -296,6 +296,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val f = fallback()
             if (f.isNotEmpty()) out += Shelf(title, f, ranked = true)
         }
+        // New episodes of the series the user follows (found by the background check): first row, newest first, badge = latest episode.
+        val newEps = store.newEpisodeEntries()
+        if (newEps.isNotEmpty()) {
+            val want = newEps.map { it.url }.toHashSet()
+            val found = seriesList.filter { it.url in want && ok(it) }.associateBy { it.url }
+            val newItems = newEps.mapNotNull { found[it.url] }
+            if (newItems.isNotEmpty()) {
+                val newBadges = newEps.filter { it.url in found }.associate {
+                    it.url to (tx(R.string.ep_label, it.season, it.num) + if (it.added > 1) " +${it.added}" else "")
+                }
+                out += Shelf(tx(R.string.shelf_new_episodes), newItems, badges = newBadges)
+            }
+        }
         row(tx(R.string.x_shelf_trending_movies), movieTitleIdx, ch?.trendMovies) { VmLogic.trending(movieList.filter(ok), 10) }
         row(tx(R.string.x_shelf_trending_series), seriesTitleIdx, ch?.trendSeries) { VmLogic.trending(seriesList.filter(ok), 10) }
         val newMovies = movieList.filter { it.added > 0 }.sortedByDescending { it.added }.take(30).ifEmpty { movieList.take(30) }

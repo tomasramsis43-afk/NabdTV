@@ -138,6 +138,33 @@ class Store(private val ctx: Context) {
     fun knownEpisodeCount(seriesUrl: String): Int = g.getInt("epc_$seriesUrl", 0)
     fun setKnownEpisodeCount(seriesUrl: String, n: Int) = g.edit().putInt("epc_$seriesUrl", n).apply()
 
+    /** A followed series that got new episodes, for the Home row. */
+    data class NewEp(val at: Long, val url: String, val added: Int, val season: Int, val num: Int)
+
+    /** Entries are stored as "atMillis|seriesUrl|added|season|num" and kept for 7 days; newest first. */
+    fun newEpisodeEntries(now: Long = System.currentTimeMillis()): List<NewEp> =
+        (g.getStringSet("newEps", emptySet()) ?: emptySet()).mapNotNull { e ->
+            val p = e.split('|')
+            if (p.size != 5) return@mapNotNull null
+            val at = p[0].toLongOrNull() ?: return@mapNotNull null
+            if (now - at > 7L * 24 * 3_600_000L) return@mapNotNull null
+            NewEp(at, p[1], p[2].toIntOrNull() ?: 1, p[3].toIntOrNull() ?: 0, p[4].toIntOrNull() ?: 0)
+        }.sortedByDescending { it.at }
+
+    fun addNewEpisode(seriesUrl: String, added: Int, season: Int, num: Int) {
+        val keep = (g.getStringSet("newEps", emptySet()) ?: emptySet()).filterNot { it.split('|').getOrNull(1) == seriesUrl }
+        g.edit().putStringSet("newEps", (keep + "${System.currentTimeMillis()}|$seriesUrl|$added|$season|$num").toSet()).apply()
+    }
+
+    /** Drops a series from the new-episodes row once the user opens it. True when there was an entry to drop. */
+    fun clearNewEpisode(seriesUrl: String): Boolean {
+        val all = g.getStringSet("newEps", emptySet()) ?: emptySet()
+        val keep = all.filterNot { it.split('|').getOrNull(1) == seriesUrl }
+        if (keep.size == all.size) return false
+        g.edit().putStringSet("newEps", keep.toSet()).apply()
+        return true
+    }
+
     var prefSubLang: String
         get() = p.getString("subLang", "ar") ?: "ar"
         set(v) = p.edit().putString("subLang", v).apply()

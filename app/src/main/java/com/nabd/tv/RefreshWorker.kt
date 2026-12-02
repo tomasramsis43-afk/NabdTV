@@ -48,7 +48,6 @@ class RefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
 class NewEpisodesWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val store = Store(applicationContext)
-        if (!store.notifyNewEpisodes) return Result.success()
         val repo = Repo(applicationContext, store)
         if (repo.playlistUrl.isBlank()) return Result.success()
         return try {

@@ -62,6 +62,7 @@
     <string name="pip_unsupported">الجهاز لا يدعم النافذة العائمة</string>
     <string name="shelf_continue">استكمال المشاهدة</string>
     <string name="shelf_new_movies">أحدث الأفلام</string>
+    <string name="shelf_new_episodes">حلقات جديدة</string>
     <string name="shelf_new_series">أحدث المسلسلات</string>
     <string name="group_all">الكل</string>
     <string name="group_fav">★ المفضلة</string>

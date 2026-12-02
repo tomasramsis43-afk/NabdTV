@@ -508,7 +508,8 @@ private fun HomeCard(vm: AppViewModel, d: Device, s: Shelf, ch: Channel, rank: I
             tmdbArt = art,
             adaptive = true,
             rank = if (s.ranked) rank else null,
-            badge = s.badges[ch.url]
+            badge = s.badges[ch.url],
+            badgeAccent = s.title == vm.tx(R.string.shelf_new_episodes)
         )
     }
 }
