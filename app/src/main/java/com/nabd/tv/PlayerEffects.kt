@@ -28,6 +28,19 @@ import kotlinx.coroutines.delay
 internal fun PlayerCore.InitialEffects() {
     LaunchedEffect(ui.overlay) { if (!ui.overlay) { popup = null; popupSub = null } }
 
+    // Closing a popup menu (picking an item, tapping outside it, or Back) removes its focused row from the composition,
+    // which used to leave the remote with no focus at all, so the timeline could not be selected again. Hand the focus
+    // back to the timeline (or the play button when there is none) once the popup is gone.
+    var popupWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(popup) {
+        if (popup != null) { popupWasOpen = true; return@LaunchedEffect }
+        if (!popupWasOpen) return@LaunchedEffect
+        popupWasOpen = false
+        if (ui.overlay && ui.sheet == null && !ui.panel && !ui.locked && dev.tv) {
+            runCatching { if ((vod || live) && ui.duration > 0) timelineFocus.focusWhenReady() else playFocus.focusWhenReady() }
+        }
+    }
+
     LaunchedEffect(Unit) {
         ui.volumeMax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         ui.volume = am.getStreamVolume(AudioManager.STREAM_MUSIC)
