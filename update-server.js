@@ -4,6 +4,7 @@ const http = require("node:http");
 const { Readable } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
 const { createRateLimiter } = require("./rate-limiter");
+const { createPairStore, mintCustomToken } = require("./pair-service");
 
 const PORT = Number(process.env.PORT || 10000);
 const HOST = "0.0.0.0";
@@ -27,6 +28,59 @@ function sendJson(res, status, data) {
 }
 
 const rateAllowed = createRateLimiter();
+const pairStore = createPairStore();
+
+function readJson(req, maxBytes = 4096) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) { req.destroy(); reject(Object.assign(new Error("Body too large"), { status: 413 })); return; }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      try { resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}")); }
+      catch { reject(Object.assign(new Error("Invalid JSON"), { status: 400 })); }
+    });
+    req.on("error", reject);
+  });
+}
+
+// TV sign-in with a code (device-code flow): the TV shows a code, the signed-in phone approves it.
+async function handlePair(req, res, action) {
+  try {
+    if (action === "start") {
+      if (!rateAllowed(req, 20)) return sendJson(res, 429, { error: "Too many requests" });
+      return sendJson(res, 200, pairStore.start());
+    }
+    if (action === "poll") {
+      if (!rateAllowed(req, 120)) return sendJson(res, 429, { error: "Too many requests" });
+      const body = await readJson(req);
+      return sendJson(res, 200, pairStore.poll(body.code, body.pollToken));
+    }
+    if (action === "confirm") {
+      if (!rateAllowed(req, 10)) return sendJson(res, 429, { error: "Too many requests" });
+      const auth = String(req.headers.authorization || "");
+      const idToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+      const body = await readJson(req);
+      if (!idToken || !pairStore.isOpen(body.code)) return sendJson(res, 400, { error: "Invalid or expired code" });
+      let customToken;
+      try { customToken = await mintCustomToken(idToken); }
+      catch (error) {
+        if (error.status === 503) throw error;
+        return sendJson(res, 401, { error: "Sign-in could not be verified" });
+      }
+      return pairStore.confirm(body.code, customToken)
+        ? sendJson(res, 200, { ok: true })
+        : sendJson(res, 400, { error: "Invalid or expired code" });
+    }
+    return sendJson(res, 404, { error: "Not found" });
+  } catch (error) {
+    const status = Number.isInteger(error.status) ? error.status : 500;
+    return sendJson(res, status, { error: status === 503 ? "Pairing is not configured yet" : "Request failed" });
+  }
+}
 
 function githubHeaders(accept = "application/vnd.github+json") {
   const token = process.env.GITHUB_TOKEN;
@@ -112,6 +166,10 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/health") {
     return sendJson(res, 200, { ok: true, service: "nabdtv-update-server" });
+  }
+
+  if (req.method === "POST" && url.pathname.startsWith("/api/v1/pair/")) {
+    return handlePair(req, res, url.pathname.slice("/api/v1/pair/".length));
   }
 
   if (req.method !== "GET") {

@@ -9,5 +9,8 @@
   "scripts": {
     "start": "node update-server.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
   }
 }
