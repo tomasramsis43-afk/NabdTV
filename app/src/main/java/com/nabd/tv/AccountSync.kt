@@ -26,6 +26,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 
 /**
  * Optional Google account: the user's backup JSON (favourites, watch progress, language and skip-intro preferences; never the PIN or
@@ -39,6 +45,9 @@ object AccountSync {
     private const val PUSH_EVERY_MS = 20_000L
     private const val MAX_DOC_CHARS = 900_000          // Firestore documents are limited to 1 MiB
     private const val PREFS = "nabd_account"
+    private const val PAIR_API = "https://nabdtv-pair-api.onrender.com/api/v1/pair/"
+    // The free Render plan sleeps when idle; the first request can take about a minute to wake it.
+    private val http = OkHttpClient.Builder().callTimeout(90, TimeUnit.SECONDS).build()
 
     private lateinit var app: Application
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -50,6 +59,9 @@ object AccountSync {
     /** True when this build has Firebase configured; the Settings row is hidden otherwise. */
     var available by mutableStateOf(false); private set
     var email by mutableStateOf<String?>(null); private set
+    /** Code shown on a TV that is waiting for the phone to approve it, or null. */
+    var tvCode by mutableStateOf<String?>(null); private set
+    private var pairJob: Job? = null
 
     fun init(a: Application) {
         app = a
@@ -150,6 +162,64 @@ object AccountSync {
             prefs().edit().putLong("seen_${uid}_$pid", now).putBoolean("up_${uid}_$pid", true).apply()
         } catch (e: Exception) {
             Diag.note("AccountSync.push", e)
+        }
+    }
+
+    private fun post(path: String, body: JSONObject, bearer: String? = null): JSONObject {
+        val req = Request.Builder().url(PAIR_API + path)
+            .post(body.toString().toRequestBody("application/json".toMediaType()))
+            .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }.build()
+        http.newCall(req).execute().use { r ->
+            val txt = r.body?.string().orEmpty()
+            if (!r.isSuccessful) throw java.io.IOException("HTTP ${r.code}")
+            return JSONObject(txt.ifBlank { "{}" })
+        }
+    }
+
+    /**
+     * TV: shows a code ([tvCode]) and waits until a signed-in phone approves it, then signs in by itself.
+     * Starts automatically when the account page opens; nothing to press.
+     */
+    fun startTvPairing(onSignedIn: () -> Unit, onError: (String) -> Unit) {
+        if (!available || uid() != null || pairJob?.isActive == true) return
+        pairJob = scope.launch {
+            try {
+                val s = post("start", JSONObject())
+                val code = s.getString("code")
+                val secret = s.getString("pollToken")
+                withContext(Dispatchers.Main) { tvCode = code }
+                val deadline = System.currentTimeMillis() + s.optLong("expiresInSec", 300) * 1000
+                while (System.currentTimeMillis() < deadline) {
+                    delay(2_000)
+                    val r = try { post("poll", JSONObject().put("code", code).put("pollToken", secret)) } catch (e: java.io.IOException) { continue }
+                    when (r.optString("status")) {
+                        "ok" -> {
+                            FirebaseAuth.getInstance().signInWithCustomToken(r.getString("customToken")).await()
+                            pulled = false
+                            withContext(Dispatchers.Main) { email = r.optString("email").ifBlank { "Google account" }; tvCode = null; onSignedIn() }
+                            return@launch
+                        }
+                        "expired" -> break
+                    }
+                }
+                withContext(Dispatchers.Main) { tvCode = null; onError("The code expired. Open the account page again.") }
+            } catch (e: Exception) {
+                Diag.note("AccountSync.startTvPairing", e)
+                withContext(Dispatchers.Main) { tvCode = null; onError("Could not reach the sign-in service. Try again in a minute.") }
+            }
+        }
+    }
+
+    /** Phone: approves the code shown on a TV. Returns null on success, otherwise a short message. */
+    suspend fun approveTv(code: String): String? {
+        val user = (if (available) runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() else null) ?: return "Sign in first"
+        return try {
+            val idToken = user.getIdToken(false).await().token ?: return "Sign-in expired, please sign in again"
+            withContext(Dispatchers.IO) { post("confirm", JSONObject().put("code", code.trim().uppercase()), idToken) }
+            null
+        } catch (e: Exception) {
+            Diag.note("AccountSync.approveTv", e)
+            "The code was not accepted. Check it on the TV and try again."
         }
     }
 }

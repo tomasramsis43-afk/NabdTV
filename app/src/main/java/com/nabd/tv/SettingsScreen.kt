@@ -804,7 +804,7 @@ private fun AboutPage(vm: AppViewModel, upd: (() -> Unit) -> Unit) {
     }
 }
 
-/** Google account row: shown only when the build has Firebase configured. Sync itself is automatic; there is no sync button. */
+/** Google account row: shown only when the build has Firebase configured. Sync is automatic; the only actions are sign in/out and TV approval. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun AccountRow(vm: AppViewModel) {
@@ -812,18 +812,39 @@ private fun AccountRow(vm: AppViewModel) {
     val cx = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val email = AccountSync.email
+    val tv = isTelevision(cx)
+    // A TV has no keyboard worth using: it shows a code by itself and the phone approves it.
+    androidx.compose.runtime.LaunchedEffect(email, tv) {
+        if (tv && email == null) AccountSync.startTvPairing(
+            onSignedIn = { AccountSync.pull(vm.store) { vm.reloadProfileState() } },
+            onError = { vm.say(it) }
+        )
+    }
     Group("Google account") {
         if (email == null) {
-            Row2("Sign in with Google", "your history and favourites follow you to every device") {
-                val act = generateSequence(cx) { (it as? android.content.ContextWrapper)?.baseContext }
-                    .filterIsInstance<android.app.Activity>().firstOrNull() ?: return@Row2
-                scope.launch {
-                    val err = AccountSync.signIn(act)
-                    if (err != null) vm.say(err) else AccountSync.pull(vm.store) { vm.reloadProfileState() }
+            if (tv) {
+                val code = AccountSync.tvCode
+                Row2(
+                    if (code == null) "Preparing sign-in code..." else "Code: $code",
+                    "On your phone: Settings > Google account > Approve a TV sign-in"
+                )
+            } else {
+                Row2("Sign in with Google", "your history and favourites follow you to every device") {
+                    val act = generateSequence(cx) { (it as? android.content.ContextWrapper)?.baseContext }
+                        .filterIsInstance<android.app.Activity>().firstOrNull() ?: return@Row2
+                    scope.launch {
+                        val err = AccountSync.signIn(act)
+                        if (err != null) vm.say(err) else AccountSync.pull(vm.store) { vm.reloadProfileState() }
+                    }
                 }
             }
         } else {
             Row2(email, "Sign out") { AccountSync.signOut(vm.store) }
+            if (!tv) Row2("Approve a TV sign-in", "Enter the code shown on the TV") {
+                vm.prompt = PromptRequest("Code shown on the TV", "") { v ->
+                    scope.launch { vm.say(AccountSync.approveTv(v) ?: "TV signed in") }
+                }
+            }
         }
     }
 }
