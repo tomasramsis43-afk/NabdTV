@@ -40,7 +40,7 @@ function createPairStore({ now = Date.now, randomInt = crypto.randomInt } = {}) 
       let code = newCode();
       while (pending.has(code)) code = newCode();
       const pollToken = crypto.randomBytes(24).toString("hex");
-      pending.set(code, { pollHash: sha256(pollToken), customToken: null, expiresAt: now() + PAIR_TTL_MS });
+      pending.set(code, { pollHash: sha256(pollToken), customToken: null, email: "", expiresAt: now() + PAIR_TTL_MS });
       return { code, pollToken, expiresInSec: PAIR_TTL_MS / 1000 };
     },
 
@@ -52,11 +52,12 @@ function createPairStore({ now = Date.now, randomInt = crypto.randomInt } = {}) 
     },
 
     /** Phone: attaches the sign-in token for the TV. False when the code is unknown, expired or already used. */
-    confirm(code, customToken) {
+    confirm(code, customToken, email = "") {
       sweep();
       const entry = pending.get(String(code || "").toUpperCase());
       if (!entry || entry.customToken) return false;
       entry.customToken = customToken;
+      entry.email = String(email || "");
       return true;
     },
 
@@ -69,7 +70,7 @@ function createPairStore({ now = Date.now, randomInt = crypto.randomInt } = {}) 
       if (!crypto.timingSafeEqual(entry.pollHash, sha256(pollToken))) return { status: "expired" };
       if (!entry.customToken) return { status: "pending" };
       pending.delete(key);
-      return { status: "ok", customToken: entry.customToken };
+      return { status: "ok", customToken: entry.customToken, email: entry.email };
     },
 
     size: () => pending.size
@@ -92,11 +93,11 @@ function getAdmin() {
   return admin;
 }
 
-/** Verifies the phone's Firebase ID token and mints a custom token for the same account. */
+/** Verifies the phone's Firebase ID token and mints a custom token for the same account (the email is only shown on the TV). */
 async function mintCustomToken(idToken) {
   const admin = getAdmin();
   const decoded = await admin.auth().verifyIdToken(idToken, true);
-  return admin.auth().createCustomToken(decoded.uid);
+  return { customToken: await admin.auth().createCustomToken(decoded.uid), email: decoded.email || "" };
 }
 
 module.exports = { createPairStore, mintCustomToken, PAIR_TTL_MS };

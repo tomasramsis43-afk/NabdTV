@@ -8,8 +8,8 @@ test("pairing hands the token out once", () => {
   const { code, pollToken } = s.start();
   assert.equal(code.length, 6);
   assert.deepEqual(s.poll(code, pollToken), { status: "pending" });
-  assert.equal(s.confirm(code, "tok"), true);
-  assert.deepEqual(s.poll(code, pollToken), { status: "ok", customToken: "tok" });
+  assert.equal(s.confirm(code, "tok", "a@b.c"), true);
+  assert.deepEqual(s.poll(code, pollToken), { status: "ok", customToken: "tok", email: "a@b.c" });
   assert.deepEqual(s.poll(code, pollToken), { status: "expired" });
 });
 
