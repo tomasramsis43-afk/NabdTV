@@ -538,11 +538,7 @@ private fun AccountPage(vm: AppViewModel, s: Store, upd: (() -> Unit) -> Unit) {
         val act = gctx as? android.app.Activity
         if (gUser == null) {
             Row2(S(R.string.gauth_sign_in), enabled = act != null) {
-                gscope.launch {
-                    GoogleAuth.signIn(act!!)
-                        .onSuccess { gUser = it }
-                        .onFailure { vm.say(vm.tx(R.string.gauth_failed)) }
-                }
+                gscope.launch { if (vm.signInWithGoogleAndSync(act!!)) gUser = GoogleAuth.user() }
             }
         } else {
             Row2(gUser?.displayName ?: "Google", gUser?.email ?: "")
