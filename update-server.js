@@ -65,13 +65,13 @@ async function handlePair(req, res, action) {
       const idToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
       const body = await readJson(req);
       if (!idToken || !pairStore.isOpen(body.code)) return sendJson(res, 400, { error: "Invalid or expired code" });
-      let customToken;
-      try { customToken = await mintCustomToken(idToken); }
+      let minted;
+      try { minted = await mintCustomToken(idToken); }
       catch (error) {
         if (error.status === 503) throw error;
         return sendJson(res, 401, { error: "Sign-in could not be verified" });
       }
-      return pairStore.confirm(body.code, customToken)
+      return pairStore.confirm(body.code, minted.customToken, minted.email)
         ? sendJson(res, 200, { ok: true })
         : sendJson(res, 400, { error: "Invalid or expired code" });
     }
