@@ -801,4 +801,8 @@
     <string name="rail_settings">Settings</string>
     <string name="rail_profiles">Profiles</string>
     <string name="side_nav_label">Side menu on TV</string>
+    <string name="gauth_title">Google account</string>
+    <string name="gauth_sign_in">Sign in with Google</string>
+    <string name="gauth_sign_out">Sign out</string>
+    <string name="gauth_failed">Google sign-in failed</string>
 </resources>

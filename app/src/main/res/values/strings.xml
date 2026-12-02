@@ -801,4 +801,8 @@
     <string name="rail_settings">الإعدادات</string>
     <string name="rail_profiles">الملفات الشخصية</string>
     <string name="side_nav_label">قائمة جانبية على التلفزيون</string>
+    <string name="gauth_title">الحساب في جوجل</string>
+    <string name="gauth_sign_in">تسجيل الدخول بجوجل</string>
+    <string name="gauth_sign_out">تسجيل الخروج</string>
+    <string name="gauth_failed">تعذّر تسجيل الدخول بجوجل</string>
 </resources>

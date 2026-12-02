@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Settings are a dashboard, not a long list.
@@ -530,6 +531,26 @@ private fun NetworkPage(vm: AppViewModel, s: Store, upd: (() -> Unit) -> Unit) {
 @Composable
 private fun AccountPage(vm: AppViewModel, s: Store, upd: (() -> Unit) -> Unit) {
     if (LocalSettingsRev.current < 0) return   // re-read the Store after every edit (see LocalSettingsRev)
+    val gctx = LocalContext.current
+    val gscope = rememberCoroutineScope()
+    var gUser by remember { mutableStateOf(GoogleAuth.user()) }
+    Group(S(R.string.gauth_title)) {
+        val act = gctx as? android.app.Activity
+        if (gUser == null) {
+            Row2(S(R.string.gauth_sign_in), enabled = act != null) {
+                gscope.launch {
+                    GoogleAuth.signIn(act!!)
+                        .onSuccess { gUser = it }
+                        .onFailure { vm.say(vm.tx(R.string.gauth_failed)) }
+                }
+            }
+        } else {
+            Row2(gUser?.displayName ?: "Google", gUser?.email ?: "")
+            Row2(S(R.string.gauth_sign_out), enabled = act != null) {
+                gscope.launch { GoogleAuth.signOut(act!!); gUser = null }
+            }
+        }
+    }
     Group(S(R.string.a_19471ecc)) {
         Row2(S(R.string.a_a6f38e32), if (vm.hasXtream) "Xtream Codes" else S(R.string.a_57ccaa8d))
         Row2(S(R.string.a_7e8da771), runCatching { java.net.URI(vm.savedUrl).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: "—")
