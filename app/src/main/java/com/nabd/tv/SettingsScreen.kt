@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Settings are a dashboard, not a long list.
@@ -668,6 +669,7 @@ private fun NotificationPage(vm: AppViewModel, s: Store, upd: (() -> Unit) -> Un
 private fun StoragePage(vm: AppViewModel, s: Store, upd: (() -> Unit) -> Unit) {
     if (LocalSettingsRev.current < 0) return   // re-read the Store after every edit (see LocalSettingsRev)
     val cx = LocalContext.current
+    AccountRow(vm)
     Group(S(R.string.a_a1d8f99b)) {
         Row2(S(R.string.a_17fd2870)) {
             val cm = cx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
@@ -799,5 +801,29 @@ private fun AboutPage(vm: AppViewModel, upd: (() -> Unit) -> Unit) {
         Note(S(R.string.x_about_disclaimer))
         Note(S(R.string.x_about_privacy))
         Note(S(R.string.x_about_tmdb))
+    }
+}
+
+/** Google account row: shown only when the build has Firebase configured. Sync itself is automatic; there is no sync button. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun AccountRow(vm: AppViewModel) {
+    if (!AccountSync.available) return
+    val cx = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val email = AccountSync.email
+    Group("Google account") {
+        if (email == null) {
+            Row2("Sign in with Google", "your history and favourites follow you to every device") {
+                val act = generateSequence(cx) { (it as? android.content.ContextWrapper)?.baseContext }
+                    .filterIsInstance<android.app.Activity>().firstOrNull() ?: return@Row2
+                scope.launch {
+                    val err = AccountSync.signIn(act)
+                    if (err != null) vm.say(err) else AccountSync.pull(vm.store) { vm.reloadProfileState() }
+                }
+            }
+        } else {
+            Row2(email, "Sign out") { AccountSync.signOut(vm.store) }
+        }
     }
 }

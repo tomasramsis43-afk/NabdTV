@@ -21,6 +21,9 @@ Android backup is switched off for the app, so this data is not copied to Google
 
 The app contains no advertising and no analytics SDK. In this build, the developer's device counter is disabled and receives no requests.
 
+## Optional Google account sync
+This is **off unless you sign in** (Settings > Google account). When you do, your favourites, watch progress, language preferences and skip-intro memory are stored in your own private area of a Firebase (Google Cloud) database under your Google account, so they follow you between your phone and TV. The sync runs automatically while you are signed in. **Your provider login, parental PIN and API keys are never uploaded.** Signing out stops syncing; the data already in the cloud stays until you ask for it to be removed.
+
 ## Local pairing
 When you choose "pair with phone", the TV opens a small HTTP web server on your local network. Its QR link contains a cryptographically random, single-use token that expires after five minutes; the server also checks the Host and same-origin request and closes after a successful submission. **HTTP does not encrypt the form contents on the local network**: only pair devices on a trusted private Wi-Fi/LAN, never on public or shared networks. Stop pairing on the TV if you do not intend to use it.
 

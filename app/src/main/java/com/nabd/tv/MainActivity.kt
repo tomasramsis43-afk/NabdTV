@@ -40,8 +40,14 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) { false }
     }
 
-    override fun onStart() { super.onStart(); AppState.foreground = true }
-    override fun onStop() { super.onStop(); AppState.foreground = false }
+    override fun onStart() {
+        super.onStart(); AppState.foreground = true
+        AccountSync.pull(vm.store) { vm.reloadProfileState() }   // merge what other devices saved
+    }
+    override fun onStop() {
+        super.onStop(); AppState.foreground = false
+        AccountSync.pushNow(vm.store)
+    }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()

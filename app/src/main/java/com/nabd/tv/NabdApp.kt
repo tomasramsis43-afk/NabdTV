@@ -13,6 +13,7 @@ class NabdApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         Lang.load(this)
+        AccountSync.init(this)
         Logos.init(this)
         Artwork.init(this)
         ArtStore.init(this)

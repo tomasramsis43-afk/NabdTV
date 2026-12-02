@@ -5,6 +5,9 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Account sync is optional: without app/google-services.json (e.g. CI without the secret) the app builds and simply hides the feature.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 android {
     namespace = "com.nabd.tv"
     compileSdk = 35
@@ -73,6 +76,15 @@ dependencies {
     implementation("androidx.media3:media3-ui:$media3")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("androidx.tvprovider:tvprovider:1.0.0")
+
+    // Optional Google account + cloud sync (see AccountSync.kt)
+    implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
+    implementation("com.google.firebase:firebase-auth-ktx")
+    implementation("com.google.firebase:firebase-firestore-ktx")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")

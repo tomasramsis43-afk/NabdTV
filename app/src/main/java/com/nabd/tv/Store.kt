@@ -437,7 +437,7 @@ class Store(private val ctx: Context) {
 
     var favorites: Set<String>
         get() = strSet("fav")
-        set(v) = putStrSet("fav", v)
+        set(v) { putStrSet("fav", v); AccountSync.changed(this) }
     /** Thumbs up / thumbs down per title, per profile; they steer the recommendations. */
     var liked: Set<String>
         get() = strSet("liked")
@@ -584,6 +584,7 @@ class Store(private val ctx: Context) {
                     .put("k", e.kind.name).put("p", e.position).put("d", e.duration).put("t", e.last).put("c", e.count))
             }
             p.edit().putString("history", a.toString()).apply()
+            AccountSync.changed(this)
         }
     }
 
