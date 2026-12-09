@@ -95,15 +95,16 @@ fun ChannelPanel(vm: AppViewModel, current: Channel, onClose: () -> Unit, modifi
                 val c = list[i]
                 val sel = c.url == current.url
                 Focusable(
-                    selected = sel, onClick = { vm.switchTo(c) }, zoom = 1f,
+                    selected = sel, onClick = { vm.switchTo(c); onClose() }, zoom = 1f,
                     modifier = Modifier.fillMaxWidth().then(if (sel) Modifier.focusRequester(fr) else Modifier)
                 ) {
                     Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (c.number > 0) Text("${c.number}", fontSize = 12.sp, color = TextSecondary, modifier = Modifier.widthIn(min = 26.dp))
                         AsyncImage(model = c.logo, contentDescription = null, modifier = Modifier.size(32.dp))
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                c.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
+                                (if (c.url in vm.favs) "★ " else "") + c.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
                                 color = if (sel) Accent else Color.White,
                                 fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal
                             )

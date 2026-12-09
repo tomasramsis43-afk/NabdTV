@@ -39,6 +39,11 @@ internal fun PlayerCore.handleRemoteKey(ev: KeyEvent): Boolean {
             Key.Six, Key.NumPad6 -> '6'; Key.Seven, Key.NumPad7 -> '7'; Key.Eight, Key.NumPad8 -> '8'
             Key.Nine, Key.NumPad9 -> '9'; else -> null
         }
+        if (ui.digits.isNotEmpty() && (ev.key == Key.DirectionCenter || ev.key == Key.Enter)) {
+            ui.digits.toIntOrNull()?.let { vm.zapToNumber(it) }
+            ui.digits = ""
+            return true
+        }
         if (digit != null && live && vm.zapEnabled) {
             if (ui.digits.length < 4) ui.digits += digit
             ui.overlay = true; ui.ping++
@@ -98,7 +103,8 @@ internal fun PlayerCore.handleRemoteKey(ev: KeyEvent): Boolean {
             }
             Key.DirectionUp, Key.DirectionDown -> {
                 val dir = if (ev.key == Key.DirectionUp) 1 else -1
-                when (UpDownAction.of(store.tvUpDown)) {
+                // Live TV remotes have their own volume keys: Up / Down change the channel unless the viewer chose another action.
+                when (if (live && !store.tvUpDownChosen) UpDownAction.Channels else UpDownAction.of(store.tvUpDown)) {
                     UpDownAction.Volume -> {
                         am.stepVolume(dir > 0)
                         ui.volume = am.getStreamVolume(AudioManager.STREAM_MUSIC)

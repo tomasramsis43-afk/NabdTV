@@ -208,9 +208,14 @@ fun AppViewModel.zap(delta: Int) {
 }
 
 /** Direct channel number entry from the remote's digits. */
-fun AppViewModel.zapToNumber(n: Int) {
+fun AppViewModel.zapTarget(n: Int): Channel? {
+    if (n <= 0) return null
     val list = zapList
-    val c = list.firstOrNull { it.number == n } ?: list.getOrNull(n - 1) ?: return
+    return list.firstOrNull { it.number == n } ?: list.getOrNull(n - 1)
+}
+
+fun AppViewModel.zapToNumber(n: Int) {
+    val c = zapTarget(n) ?: return
     if (parental.needsPin(c)) return
     tried = hashSetOf(c.url); current = c
 }

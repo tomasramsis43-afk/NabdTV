@@ -44,10 +44,41 @@ internal fun BoxScope.PlayerStatusLayers(
     }
 
     if (!vm.inPip && ui.digits.isNotEmpty()) {
-        Text(
-            ui.digits, fontSize = 44.sp, fontWeight = FontWeight.Bold, color = Accent,
-            modifier = Modifier.align(Alignment.TopEnd).padding(32.dp)
-        )
+        Column(Modifier.align(Alignment.TopEnd).padding(32.dp), horizontalAlignment = Alignment.End) {
+            Text(ui.digits, fontSize = 44.sp, fontWeight = FontWeight.Bold, color = Accent)
+            vm.zapTarget(ui.digits.toIntOrNull() ?: 0)?.let {
+                Text(it.name, fontSize = 16.sp, color = Color.White, maxLines = 1,
+                    modifier = Modifier.background(OverlayScrimStrong, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp))
+            }
+        }
+    }
+
+    if (ui.zapBanner && !vm.inPip && !ui.overlay && !ui.locked && ui.sheet == null && ui.error == null) {
+        vm.current?.let { c ->
+            val (now, next) = vm.nowNext(c)
+            Row(
+                Modifier.align(Alignment.BottomStart).padding(horizontal = 32.dp, vertical = 36.dp).widthIn(max = 520.dp)
+                    .background(OverlayScrimStrong, RoundedCornerShape(14.dp)).padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                if (c.number > 0) Text("${c.number}", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Accent)
+                coil.compose.AsyncImage(model = c.logo, contentDescription = null, modifier = Modifier.size(44.dp))
+                Column(Modifier.weight(1f, fill = false)) {
+                    Text((if (c.url in vm.favs) "★ " else "") + c.name, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Color.White, maxLines = 1)
+                    if (now != null) {
+                        Text(now.title, fontSize = 13.sp, color = Accent, maxLines = 1)
+                        val pct = ((System.currentTimeMillis() - now.start).toFloat() / (now.stop - now.start).coerceAtLeast(1)).coerceIn(0f, 1f)
+                        Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(3.dp).background(Color(0x33FFFFFF))) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(pct).background(Accent))
+                        }
+                        Text(
+                            "${hm(now.start)} - ${hm(now.stop)}" + (next?.let { " · " + S(R.string.x_next_prog, it.title) } ?: ""),
+                            fontSize = 12.sp, color = OverlayText, maxLines = 1
+                        )
+                    } else if (c.group.isNotBlank()) Text(c.group, fontSize = 13.sp, color = OverlayText, maxLines = 1)
+                }
+            }
+        }
     }
 
     if (showSkip && !vm.inPip && !ui.locked) {

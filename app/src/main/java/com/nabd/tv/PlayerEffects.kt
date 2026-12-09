@@ -272,6 +272,13 @@ internal fun PlayerCore.EngineEffects() {
     }
 
     LaunchedEffect(ch.url, player) {
+        // Zapping: the banner shows the new channel at once, but the stream is only opened once the key presses stop.
+        // Every press used to open (and drop) a connection, which providers with a connection limit answer with 503 / 429.
+        if (live && notedFor.isNotEmpty() && notedFor != ch.url) {
+            ui.zapBanner = true
+            ui.status = STATUS_LOADING
+            delay(350)
+        }
         retries = 0; behindWindowRetries = 0; altUsed = false; everReady = false
         stallRef[0]?.let { stallHandler.removeCallbacks(it) }
         ui.error = null; ui.errorDetail = ""; ui.nextEp = null; ui.ended = false
@@ -399,6 +406,10 @@ internal fun PlayerCore.SessionEffects() {
                 OrientationPref.Portrait -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
             }
         }
+    }
+
+    LaunchedEffect(ui.zapBanner, ch.url) {
+        if (ui.zapBanner) { delay(3_500); ui.zapBanner = false }
     }
 
     LaunchedEffect(ui.digits) {

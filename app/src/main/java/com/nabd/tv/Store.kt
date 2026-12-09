@@ -314,6 +314,7 @@ class Store(private val ctx: Context) {
         set(v) = p.edit().putString("pl_orient", v).apply()
 
     /** What Up/Down does on a TV remote while the controls are hidden. */
+    val tvUpDownChosen: Boolean get() = g.contains("pl_tvUpDown")
     var tvUpDown: String
         get() = g.getString("pl_tvUpDown", UpDownAction.Volume.name) ?: UpDownAction.Volume.name
         set(v) = g.edit().putString("pl_tvUpDown", v).apply()

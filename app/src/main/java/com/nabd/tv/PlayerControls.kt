@@ -91,6 +91,7 @@ class PlayerUiState {
     var nextEp by mutableStateOf<Episode?>(null)
     var ended by mutableStateOf(false)
     var digits by mutableStateOf("")
+    var zapBanner by mutableStateOf(false)
     var hudText by mutableStateOf("")
     /** Remote seek indicator: only the seconds ("+30" / "-30"), shown beside the video without opening the controls. */
     var seekHud by mutableStateOf("")
