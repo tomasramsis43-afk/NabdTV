@@ -23,6 +23,9 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import java.nio.ByteBuffer
 import java.util.Locale
 import kotlin.math.abs
@@ -192,8 +195,17 @@ fun buildPlayer(ctx: Context, store: Store, live: Boolean): ExoPlayer {
     val delay = AudioDelayProcessor()
     val renderers = NabdRenderersFactory(ctx, DecoderMode.of(store.decoderMode), delay)
 
+    // IPTV transport streams often start on a recovery-point frame instead of a full keyframe and omit access-unit delimiters;
+    // with the stock flags those channels show a black picture or take many seconds to start.
+    val extractors = DefaultExtractorsFactory().setTsExtractorFlags(
+        DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS
+    )
+    val sources = DefaultMediaSourceFactory(ctx, extractors).setDataSourceFactory(DefaultDataSource.Factory(ctx, http))
+    // Live links drop single segments / connections often: retry a few more times before the error reaches the failover logic.
+    if (live) sources.setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(5))
+
     val builder = ExoPlayer.Builder(ctx, renderers)
-        .setMediaSourceFactory(DefaultMediaSourceFactory(ctx).setDataSourceFactory(DefaultDataSource.Factory(ctx, http)))
+        .setMediaSourceFactory(sources)
         .setLoadControl(load)
         .setHandleAudioBecomingNoisy(true)
         .setSeekBackIncrementMs(store.seekInterval * 1000L)

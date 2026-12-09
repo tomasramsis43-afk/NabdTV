@@ -306,13 +306,15 @@ private fun HomeTab(vm: AppViewModel, d: Device) {
                         )
                         Text("${s.items.size}", fontSize = 12.sp, color = TextMuted)
                     }
+                    val rowState = vm.listState("row:" + s.title)
                     LazyRow(
-                        state = vm.listState("row:" + s.title),
+                        state = rowState,
                         horizontalArrangement = Arrangement.spacedBy(d.gap),
                         contentPadding = PaddingValues(start = edge.start, end = edge.end, top = 4.dp, bottom = 4.dp)
                     ) {
                         itemsIndexed(s.items) { i, c -> HomeCard(vm, d, s, c, i + 1) }
                     }
+                    WarmAhead(vm, rowState, s.items, landscape = !d.portrait, thumb = !d.tv)
                 }
             }
             val upM = vm.upcomingMovies
@@ -411,13 +413,15 @@ private fun OneRowHome(vm: AppViewModel, d: Device, shelves: List<Shelf>, cont: 
                         )
                         Text("${shelf.items.size}", fontSize = 12.sp, color = TextMuted)
                     }
+                    val rowState = vm.listState("row:" + shelf.title)
                     LazyRow(
-                        state = vm.listState("row:" + shelf.title),
+                        state = rowState,
                         horizontalArrangement = Arrangement.spacedBy(d.gap),
                         contentPadding = PaddingValues(start = edge.start, end = edge.end, top = 4.dp, bottom = 4.dp)
                     ) {
                         itemsIndexed(shelf.items) { i, c -> HomeCard(vm, d, shelf, c, i + 1, cardW) { k -> lastKey[s] = k } }
                     }
+                    WarmAhead(vm, rowState, shelf.items, landscape = !d.portrait, thumb = !d.tv)
                 }
             }
         }
@@ -583,8 +587,10 @@ private fun BrowseTab(vm: AppViewModel, d: Device) {
         }
         if (items.isEmpty() && (vm.loading || vm.vodLoading)) { SkeletonGrid(d); return }
         if (items.isEmpty()) Text(tr(R.string.no_results), color = TextSecondary, fontSize = 15.sp)
+        val gridState = vm.gridState(vm.tab.name + "|" + vm.group)
+        WarmAhead(vm, gridState, items)
         LazyVerticalGrid(
-            state = vm.gridState(vm.tab.name + "|" + vm.group),
+            state = gridState,
             columns = GridCells.Adaptive(if (poster) d.posterMin else d.liveMin),
             horizontalArrangement = Arrangement.spacedBy(d.gap), verticalArrangement = Arrangement.spacedBy(d.gap + 6.dp),
             contentPadding = PaddingValues(start = 2.dp, end = 2.dp, top = 4.dp, bottom = 24.dp), modifier = modifier

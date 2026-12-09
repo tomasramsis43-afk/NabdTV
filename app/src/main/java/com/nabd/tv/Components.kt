@@ -234,7 +234,13 @@ fun LiveCard(vm: AppViewModel, ch: Channel, modifier: Modifier = Modifier) {
                 }
             }
             Box(Modifier.fillMaxWidth().height(if (d.tv) 56.dp else 46.dp), contentAlignment = Alignment.Center) {
-                AsyncImage(model = ch.logo, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                // Same retry-once handling as the poster cards: a logo that failed on a flaky link is asked for again instead of staying empty.
+                val chain = rememberImageChain(remember(ch.logo) { listOfNotNull(ch.logo).filter { it.isNotBlank() } })
+                val req = chain.request()
+                if (!chain.exhausted && req != null) AsyncImage(
+                    model = req, contentDescription = null, contentScale = ContentScale.Fit,
+                    onError = { chain.fail() }, modifier = Modifier.fillMaxSize()
+                )
             }
             Spacer(Modifier.height(6.dp))
             Box(Modifier.height(36.dp), contentAlignment = Alignment.Center) {

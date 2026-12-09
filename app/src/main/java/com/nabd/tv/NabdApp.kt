@@ -35,6 +35,12 @@ class NabdApp : Application(), ImageLoaderFactory {
     private fun buildLoader(low: Boolean): ImageLoader = ImageLoader.Builder(this)
         // No per-image fade on TV: every poster that loads would otherwise run its own animation while the grid is still being built.
         .crossfade(if (isTelevision(this)) 0 else 180)
+        // OkHttp allows only 5 parallel requests per host by default; a poster grid comes from one or two image hosts, so most cards waited in line.
+        .okHttpClient {
+            Net.client(8, 20).newBuilder()
+                .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = 16 })
+                .build()
+        }
         .allowRgb565(low)
         .memoryCache { MemoryCache.Builder(this).maxSizePercent(if (low) 0.1 else 0.2).build() }
         .diskCache { DiskCache.Builder().directory(File(cacheDir, "img")).maxSizeBytes(250L * 1024 * 1024).build() }

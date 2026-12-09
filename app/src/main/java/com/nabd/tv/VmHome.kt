@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -100,9 +101,12 @@ suspend fun AppViewModel.loadHomeInfo(c: Channel) {
 suspend fun AppViewModel.artworkFor(c: Channel, kind: Kind): Pair<String?, String?> = withContext(Dispatchers.IO) {
     val info = repo.cachedInfo(c, kind)
     val year = info?.year?.toIntOrNull()
-    val backdrop = info?.backdrop ?: runCatching { Artwork.backdrop(c.name, kind, year)?.url }.getOrNull()
-    val poster = info?.poster ?: runCatching { Artwork.poster(c.name, kind, year)?.url }.getOrNull()
-    poster to backdrop
+    // Both lookups run side by side (they used to run one after the other, doubling the wait before a card got its picture).
+    kotlinx.coroutines.coroutineScope {
+        val b = async { info?.backdrop ?: runCatching { Artwork.backdrop(c.name, kind, year)?.url }.getOrNull() }
+        val p = async { info?.poster ?: runCatching { Artwork.poster(c.name, kind, year)?.url }.getOrNull() }
+        p.await() to b.await()
+    }
 }
 
 /**

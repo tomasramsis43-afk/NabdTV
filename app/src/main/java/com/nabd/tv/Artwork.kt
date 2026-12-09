@@ -41,7 +41,7 @@ object Artwork {
     private var dir: File? = null
     private val http = Net.client(10, 12, redirects = true)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val gate = Semaphore(3)
+    private val gate = Semaphore(8)
     private val inflight = ConcurrentHashMap<String, Deferred<Art?>>()
     private val mem = ConcurrentHashMap<String, Art>()
     private val index = JSONObject()

@@ -116,7 +116,8 @@ object ArtStore {
     suspend fun resolve(vm: AppViewModel, ch: Channel) {
         val kind = kindOf(ch)
         if (kind == Kind.Live || !tried.add(ch.url)) return
-        val (p, b) = try { vm.artworkFor(ch, kind) } catch (e: Exception) { tried.remove(ch.url); settleForNow(ch); return }
+        // A card scrolled away mid-lookup cancels this call: that is not a failed lookup, so the title must not be settled with the provider picture.
+        val (p, b) = try { vm.artworkFor(ch, kind) } catch (e: kotlinx.coroutines.CancellationException) { tried.remove(ch.url); throw e } catch (e: Exception) { tried.remove(ch.url); settleForNow(ch); return }
         if (p == null && b == null) { tried.remove(ch.url); settleForNow(ch); return }   // offline / not found yet: allow a later retry
         sessionSettled.remove(ch.url)
         put(ch, p, b, settle = true)
