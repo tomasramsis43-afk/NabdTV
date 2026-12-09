@@ -79,7 +79,7 @@ fun MainScreen(vm: AppViewModel) {
     LaunchedEffect(vm.query, vm.rev) { vm.runSearch() }
     LaunchedEffect(Unit) {
         if (d.tv) {
-            repeat(25) { delay(120); if (vm.enterContent()) { vm.restoreFocus = false; return@LaunchedEffect } }
+            repeat(60) { if (vm.enterContent()) { vm.restoreFocus = false; return@LaunchedEffect }; delay(50) }
         }
         vm.restoreFocus = false
     }

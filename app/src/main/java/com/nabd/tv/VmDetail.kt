@@ -16,10 +16,36 @@ import kotlinx.coroutines.withContext
 /** Functions of [AppViewModel] (moved out of AppViewModel.kt unchanged in behaviour; the state they use stays in the ViewModel). */
 internal fun AppViewModel.detailable(c: Channel) = when (kindOf(c)) { Kind.Live -> false; Kind.Series -> c.url.startsWith("series:"); Kind.Movie -> true }
 
-internal fun AppViewModel.contextFor(c: Channel): List<Channel> {
+/**
+ * The list a title was opened from, used for the previous / next arrows. Scanning it takes a moment on a big library, so only the
+ * list references are read here (cheap) and the scan runs in the background: opening a card no longer waits for it.
+ */
+internal fun AppViewModel.loadContextFor(c: Channel) {
     val cands = ArrayList<List<Channel>>()
     cands.add(visible); shelves.forEach { cands.add(it.items) }; cands.add(recs); because?.second?.let { cands.add(it) }
-    return (cands.firstOrNull { l -> l.any { it.url == c.url } } ?: listOf(c)).filter { detailable(it) }
+    viewModelScope.launch {
+        val ctx = withContext(Dispatchers.Default) {
+            (cands.firstOrNull { l -> l.any { it.url == c.url } } ?: listOf(c)).filter { detailable(it) }
+        }
+        if (neighborList.singleOrNull()?.url == c.url) neighborList = ctx   // the viewer has not moved on to another trail meanwhile
+    }
+}
+
+/** Library titles (movies and series) whose normalised bare title is in [titles], taken from the prebuilt indexes instead of cleaning every title of the library again. */
+internal fun AppViewModel.libraryMatches(titles: Set<String>, self: Channel, limit: Int): List<Channel> {
+    val selfKey = LogoMatch.norm(LogoMatch.clean(self.name).first)
+    val hidden = store.hiddenChannels
+    val out = LinkedHashMap<String, Channel>()
+    for (t in titles) {
+        if (t == selfKey || t in out) continue
+        for (idx in arrayOf(movieTitleIdx, seriesTitleIdx)) {
+            val hit = idx[t]?.firstOrNull { (x, _) -> x.url != self.url && x.url !in hidden && parental.visible(x) } ?: continue
+            out[t] = hit.first
+            break
+        }
+        if (out.size >= limit) break
+    }
+    return out.values.toList()
 }
 
 /** Titles next to the open one: index 0 = previous, 1 = next (null at the ends). */
@@ -48,7 +74,7 @@ internal fun AppViewModel.showDetail(c: Channel, push: Boolean) {
             detailStack.add(it)
             if (detailStack.size > 20) detailStack.removeAt(0)
         }
-    } else { detailStack.clear(); neighborList = contextFor(c) }   // opened from Home / search / a list: a fresh trail
+    } else { detailStack.clear(); neighborList = listOf(c); loadContextFor(c) }   // opened from Home / search / a list: a fresh trail
     val k = kindOf(c)
     detail = c; info = repo.cachedInfo(c, k); episodes = emptyList(); season = 1; error = null; epFocusUrl = null; castWorks = emptyList(); similarWorks = emptyList(); franchiseWorks = emptyList(); franchiseName = ""; franchiseTotal = 0; nextAir = null
     back = Screen.Main; screen = Screen.Detail
@@ -84,12 +110,7 @@ internal suspend fun AppViewModel.loadCastWorks(c: Channel, i: VodInfo) {
     val titles = HashSet<String>()
     ids.forEach { titles += Artwork.filmography(it) }
     if (titles.isEmpty()) return
-    val found = withContext(Dispatchers.Default) {
-        val self = LogoMatch.norm(LogoMatch.clean(c.name).first)
-        (movieList + seriesList).filter { x ->
-            x.url != c.url && LogoMatch.norm(LogoMatch.clean(x.name).first).let { it != self && it in titles }
-        }.distinctBy { LogoMatch.norm(LogoMatch.clean(it.name).first) }.take(20)
-    }
+    val found = withContext(Dispatchers.Default) { libraryMatches(titles, c, 20) }
     if (detail?.url == c.url) castWorks = found
 }
 
@@ -98,12 +119,7 @@ internal suspend fun AppViewModel.loadSimilar(c: Channel, k: Kind) {
     if (store.tmdbKey.isBlank()) return
     val titles = Artwork.recommended(c.name, k, null)
     if (titles.isEmpty()) return
-    val found = withContext(Dispatchers.Default) {
-        val self = LogoMatch.norm(LogoMatch.clean(c.name).first)
-        (movieList + seriesList).filter { x ->
-            x.url != c.url && LogoMatch.norm(LogoMatch.clean(x.name).first).let { it != self && it in titles }
-        }.distinctBy { LogoMatch.norm(LogoMatch.clean(it.name).first) }.take(20)
-    }
+    val found = withContext(Dispatchers.Default) { libraryMatches(titles, c, 20) }
     if (detail?.url == c.url) similarWorks = found
 }
 
@@ -113,12 +129,13 @@ internal suspend fun AppViewModel.loadFranchise(c: Channel) {
     val f = Artwork.franchise(c.name, Kind.Movie, null)
     if (f.parts.isEmpty()) return
     val found = withContext(Dispatchers.Default) {
-        val idx = TmdbCharts.indexOf(movieList)
+        val idx = movieTitleIdx
+        val hidden = store.hiddenChannels
         val used = HashSet<String>()
         val out = ArrayList<Channel>()
         for (p in f.parts) {
             val hit = p.names.firstNotNullOfOrNull { n ->
-                idx[n]?.firstOrNull { (x, y) -> x.url !in used && (p.year == null || y == null || kotlin.math.abs(p.year - y) <= 1) }?.first
+                idx[n]?.firstOrNull { (x, y) -> x.url !in used && x.url !in hidden && parental.visible(x) && (p.year == null || y == null || kotlin.math.abs(p.year - y) <= 1) }?.first
             } ?: continue
             used += hit.url; out += hit
         }

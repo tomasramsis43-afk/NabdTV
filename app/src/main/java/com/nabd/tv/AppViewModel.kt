@@ -289,8 +289,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     internal var chartsAt = 0L
     // Title indexes used to match the TMDB charts. Built ONCE per loaded list on a background thread. (They used to be rebuilt
     // on the UI thread after every state bump, normalising every title of a 50k-item library each time: it froze TV boxes.)
-    private var movieTitleIdx by mutableStateOf<Map<String, List<Pair<Channel, Int?>>>>(emptyMap())
-    private var seriesTitleIdx by mutableStateOf<Map<String, List<Pair<Channel, Int?>>>>(emptyMap())
+    internal var movieTitleIdx by mutableStateOf<Map<String, List<Pair<Channel, Int?>>>>(emptyMap())
+    internal var seriesTitleIdx by mutableStateOf<Map<String, List<Pair<Channel, Int?>>>>(emptyMap())
 
     val shelves by derivedStateOf {
         rev
