@@ -160,9 +160,11 @@ fun DetailScreen(vm: AppViewModel) {
                 )
             }
 
-            // Hero: only the artwork with the logo (or title) and the info chips. It fills the screen, so the buttons start below the fold.
+            // Hero: only the artwork with the logo (or title) and the info chips. On a TV it fills the screen (Down reveals the
+            // buttons). On a touch screen the hero is shorter so Play is visible without scrolling: the main action must never hide.
+            val heroH = if (d.tv) d.heightDp - 8 else (d.heightDp * 0.62f).toInt()
             Column(
-                Modifier.fillMaxWidth().height((d.heightDp - 8).coerceAtLeast(240).dp).zIndex(1f)
+                Modifier.fillMaxWidth().height(heroH.coerceAtLeast(240).dp).zIndex(1f)
                     .pointerInput(c.url) {
                         // Phone: a horizontal swipe on the artwork moves to the previous / next title.
                         var dx = 0f

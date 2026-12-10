@@ -818,4 +818,14 @@
     <string name="sync_done">تمت المزامنة: %1$d مصدر</string>
     <string name="sync_wrong_pass">عبارة المرور لا تطابق بيانات الحساب. أدخل العبارة التي استخدمتها على جهازك الآخر</string>
     <string name="sync_failed">تعذّرت المزامنة. تحقق من الاتصال وحاول مرة أخرى</string>
+    <string name="empty_add_provider">إضافة مزوّد</string>
+    <string name="empty_refresh">تحديث</string>
+    <string name="empty_clear_search">مسح البحث</string>
+    <string name="no_results_for">لا توجد نتائج لـ «%1$s»</string>
+    <string name="perr_denied">رفض المزوّد التشغيل. قد يكون الاشتراك منتهياً أو أن بيانات الدخول تغيّرت</string>
+    <string name="perr_gone">هذا المحتوى لم يعد متاحاً عند المزوّد</string>
+    <string name="perr_server">خادم المزوّد يواجه مشكلة الآن. حاول بعد قليل</string>
+    <string name="perr_network">تعذّر الاتصال. تحقق من الإنترنت ثم أعد المحاولة</string>
+    <string name="perr_decoder">هذا الجهاز لا يستطيع فك ترميز هذا البث. جرّب مشغّلاً خارجياً</string>
+    <string name="perr_format">صيغة البث غير صالحة أو غير مدعومة. جرّب مشغّلاً خارجياً</string>
 </resources>

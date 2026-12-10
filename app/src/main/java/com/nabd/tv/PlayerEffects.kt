@@ -175,8 +175,7 @@ internal fun PlayerCore.EngineEffects() {
                         if (!live && player.currentPosition > 5_000L) { failoverPos = player.currentPosition; failoverStamp = System.currentTimeMillis() }
                         val showError = {
                             failoverPos = -1L
-                            ui.error = S(R.string.a_ade6c5da)
-                            if (code == 503 || code == 429) ui.error = S(R.string.a_8ebc053f)
+                            ui.error = PlaybackErrors.message(PlaybackErrors.classify(code, error.errorCode))
                             ui.errorDetail = (code?.let { "HTTP $it" } ?: error.errorCodeName) +
                                 (error.cause?.message?.let { " · $it" } ?: "")
                             ui.status = ""

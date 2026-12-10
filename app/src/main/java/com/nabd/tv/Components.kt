@@ -491,3 +491,32 @@ fun Modifier.colorKeys(vm: AppViewModel, ch: Channel): Modifier = onPreviewKeyEv
         else -> false
     }
 }
+
+/**
+ * Message for an empty screen, with the action(s) that get the viewer out of it.
+ * The first action takes the remote's focus, so a TV user can act with a single OK press.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+fun EmptyState(message: String, vararg actions: Pair<String, () -> Unit>) {
+    val first = remember { FocusRequester() }
+    val tv = LocalDevice.current.tv
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            message, color = TextSecondary, fontSize = 16.sp, lineHeight = 22.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.widthIn(max = 460.dp)
+        )
+        if (actions.isNotEmpty()) {
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                actions.forEachIndexed { i, (label, act) ->
+                    MBtn(label, filled = i == 0, modifier = if (i == 0) Modifier.focusRequester(first) else Modifier, onClick = act)
+                }
+            }
+            LaunchedEffect(Unit) { if (tv) runCatching { first.requestFocus() } }
+        }
+    }
+}
