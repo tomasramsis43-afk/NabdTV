@@ -64,6 +64,7 @@ fun AppViewModel.load(force: Boolean) {
                 epg = repo.loadEpg(all, force)
                 Recorder.syncAuto(ctx, store, all, epg)
                 recCtl.refresh()
+                syncHomeChannel()
                 bump()
             }
             refreshRecs()

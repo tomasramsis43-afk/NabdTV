@@ -13,6 +13,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Rebuilds the favourites row on the Android TV home screen from the current lists and guide (background thread). */
+fun AppViewModel.syncHomeChannel() {
+    val list = all
+    val guide = epg
+    if (list.isEmpty()) return
+    viewModelScope.launch(Dispatchers.IO) { HomeChannel.sync(ctx, store, list, guide) }
+}
+
 /** Functions of [AppViewModel] (moved out of AppViewModel.kt unchanged in behaviour; the state they use stays in the ViewModel). */
 fun AppViewModel.limitReached(): Boolean {
     return VmLogic.limitReached(store.limitMinutes, store.hasPin, parental.unlocked, store.watchedSeconds().toLong())

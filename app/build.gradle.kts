@@ -6,6 +6,11 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+// Baseline Profile generation: `gradle -PgenProfile :app:generateBaselineProfile` (CI workflow baseline-profile.yml).
+// The result is committed as src/main/baseline-prof.txt, which every normal build already compiles into the APK.
+val genProfile = providers.gradleProperty("genProfile").isPresent
+if (genProfile) apply(plugin = "androidx.baselineprofile")
+
 android {
     namespace = "com.nabd.tv"
     compileSdk = 35
@@ -42,6 +47,8 @@ android {
         debug { if (canSign) signingConfig = signingConfigs.getByName("nabd") }
         release {
             if (canSign) signingConfig = signingConfigs.getByName("nabd")
+            // The profile generator installs release-type builds on an emulator: they need some signature.
+            else if (genProfile) signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -93,6 +100,11 @@ dependencies {
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
+    // Installs the app's Baseline Profile (and the Compose / Media3 library profiles) on sideloaded installs too,
+    // where the Play Store would otherwise do it: faster start-up and smoother first scrolling.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    if (genProfile) add("baselineProfile", project(":baselineprofile"))
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

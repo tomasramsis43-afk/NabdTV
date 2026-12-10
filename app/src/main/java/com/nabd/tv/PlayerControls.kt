@@ -171,6 +171,7 @@ class PlayerActions(
     val adjustVolume: (Boolean) -> Unit,
     val toggleMute: () -> Unit,
     val toggleAudioBoost: () -> Unit,
+    val toggleNightAudio: () -> Unit,
     val recreatePlayer: () -> Unit,
     val retry: () -> Unit,
     val openExternal: () -> Unit,

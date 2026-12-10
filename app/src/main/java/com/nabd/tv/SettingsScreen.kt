@@ -400,6 +400,9 @@ private fun AppearancePage(vm: AppViewModel, s: Store, upd: (() -> Unit) -> Unit
         Toggle(S(R.string.x_logos_toggle), s.titleLogos) { upd { s.titleLogos = it; Logos.enabled = it } }
         Toggle(S(R.string.x_hide_titles), vm.hidePosterTitles) { vm.applyHidePosterTitles(it) }
         Toggle(S(R.string.x_hero_rotate), vm.heroRotate) { vm.applyHeroRotate(it) }
+        if (LocalDevice.current.tv && android.os.Build.VERSION.SDK_INT >= 26) {
+            Toggle(S(R.string.home_channel), s.homeChannel) { on -> upd { s.homeChannel = on }; vm.syncHomeChannel() }
+        }
         Row2(S(R.string.a_ca5c3624), tr(Tab.valueOf(s.startSection).labelRes)) {
             vm.menu = MenuRequest(S(R.string.a_ca5c3624), Tab.entries.map { t -> Lang.str(cx, t.labelRes) to { upd { s.startSection = t.name } } })
         }
@@ -449,6 +452,7 @@ private fun AudioPage(vm: AppViewModel, s: Store, upd: (() -> Unit) -> Unit) {
         Row2(S(R.string.a_6b558ffd), langLabel(s.prefAudioLang)) {
             vm.menu = MenuRequest(S(R.string.a_31c39c9d), listOf("ar", "en", "fr", "tr", "es").map { l -> langLabel(l) to { upd { s.prefAudioLang = l } } })
         }
+        Toggle(S(R.string.night_audio), s.nightAudio) { on -> upd { s.nightAudio = on; NightAudioBus.on = on } }
         Row2(S(R.string.a_1b6dc5bc), "${s.audioDelayMs} ms") {
             vm.menu = MenuRequest(S(R.string.a_5ca15333), listOf(-500, -300, -200, -100, -50, 0, 50, 100, 200, 300, 500).map { v ->
                 (if (v == 0) S(R.string.a_5d9f1039) else if (v > 0) S(R.string.x_delay, v) else S(R.string.x_adv, -v)) to { upd { s.audioDelayMs = v } }

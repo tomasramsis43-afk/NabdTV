@@ -166,7 +166,10 @@ fun PlayerSheet(
         S(R.string.tab_subs_audio),
         listOf(SheetOption(S(R.string.a_4cdfdadb)) { actions.clearAudioOverride() }) +
             ui.audioTracks.map { t -> SheetOption(t.label, t.selected) { actions.setAudioTrack(t) } } +
-            listOf(SheetOption(S(R.string.a_ba704975), store.audioBoost) { actions.toggleAudioBoost() })
+            listOf(
+                SheetOption(S(R.string.a_ba704975), store.audioBoost) { actions.toggleAudioBoost() },
+                SheetOption(S(R.string.night_audio), store.nightAudio) { actions.toggleNightAudio() }
+            )
     )
 
     fun setOrientation(pref: OrientationPref) {
@@ -384,6 +387,7 @@ fun PlayerSheet(
                         PlayerTab.Audio -> {
                             SheetSection(S(R.string.a_beb4436d))
                             SheetRow(S(R.string.a_ba704975), if (store.audioBoost) S(R.string.a_a41566d2) else S(R.string.a_bafc4458)) { actions.toggleAudioBoost() }
+                            SheetRow(S(R.string.night_audio), if (store.nightAudio) S(R.string.a_a41566d2) else S(R.string.a_bafc4458), detail = S(R.string.night_audio_hint)) { actions.toggleNightAudio() }
                             SheetRow(S(R.string.a_e9952d72), S(R.string.x_tracks_n, ui.audioTracks.size), detail = ui.audioTracks.firstOrNull()?.label.orEmpty()) {
                                 val items = listOf(SheetOption(S(R.string.a_4cdfdadb)) { actions.clearAudioOverride() }) +
                                     ui.audioTracks.mapIndexed { i, t ->
@@ -409,6 +413,7 @@ fun PlayerSheet(
                             SheetRow(S(R.string.a_29531391), "OpenSubtitles", enabled = !live) { searchOnlineSubtitles() }
                             SheetSection(S(R.string.a_beb4436d))
                             SheetRow(S(R.string.a_ba704975), if (store.audioBoost) S(R.string.a_a41566d2) else S(R.string.a_bafc4458)) { actions.toggleAudioBoost() }
+                            SheetRow(S(R.string.night_audio), if (store.nightAudio) S(R.string.a_a41566d2) else S(R.string.a_bafc4458), detail = S(R.string.night_audio_hint)) { actions.toggleNightAudio() }
                             SheetRow(S(R.string.a_e9952d72), S(R.string.x_tracks_n, ui.audioTracks.size), detail = ui.audioTracks.firstOrNull()?.label.orEmpty()) {
                                 val items = listOf(SheetOption(S(R.string.a_4cdfdadb)) { actions.clearAudioOverride() }) +
                                     ui.audioTracks.mapIndexed { i, t ->

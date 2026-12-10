@@ -77,7 +77,10 @@ fun BoxScope.PlayerPopup(
         )
     fun audioItems() = listOf(PopItem(S(R.string.a_4cdfdadb)) { actions.clearAudioOverride() }) +
         ui.audioTracks.map { t -> PopItem(t.label, selected = t.selected) { actions.setAudioTrack(t) } } +
-        listOf(PopItem(S(R.string.a_ba704975), selected = store.audioBoost) { actions.toggleAudioBoost() })
+        listOf(
+            PopItem(S(R.string.a_ba704975), selected = store.audioBoost) { actions.toggleAudioBoost() },
+            PopItem(S(R.string.night_audio), selected = store.nightAudio) { actions.toggleNightAudio() }
+        )
     fun pictureItems() = AspectMode.entries.map { a -> PopItem(a.label, selected = a == ui.aspect) { actions.setAspect(a) } }
 
     val eps = vm.episodes

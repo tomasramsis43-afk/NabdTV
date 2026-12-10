@@ -358,8 +358,14 @@ fun AppViewModel.resumeFromWatchNext(url: String) {
 
 internal fun AppViewModel.playResume(token: String) {
     // token is either an opaque WatchNext key or (older tiles) the raw url
-    val h = store.historyOf(token) ?: store.history().firstOrNull { WatchNext.keyOf(it.url) == token } ?: return
-    play(histChannel(h))
+    val h = store.historyOf(token) ?: store.history().firstOrNull { WatchNext.keyOf(it.url) == token }
+    if (h != null) { play(histChannel(h)); return }
+    // A live channel tile from the home-screen row (HomeChannel): favourites first, then the whole list.
+    val favs = store.favorites
+    val c = all.firstOrNull { it.url in favs && WatchNext.keyOf(it.url) == token }
+        ?: all.firstOrNull { kindOf(it) == Kind.Live && WatchNext.keyOf(it.url) == token }
+        ?: return
+    play(c)
 }
 
 fun AppViewModel.clearHistory() { store.clearHistory(); WatchNext.clearAll(ctx); history = emptyList(); recs = emptyList(); because = null; runCatching { recsFile.delete() }; bump() }

@@ -41,7 +41,11 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStart() { super.onStart(); AppState.foreground = true }
-    override fun onStop() { super.onStop(); AppState.foreground = false }
+    override fun onStop() {
+        super.onStop()
+        AppState.foreground = false
+        vm.syncHomeChannel()   // refresh "on now" on the home-screen row as the viewer goes back to the launcher
+    }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()

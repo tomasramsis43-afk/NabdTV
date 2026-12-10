@@ -116,6 +116,7 @@ fun AppViewModel.toggleFav(c: Channel) {
     favs = if (c.url in favs) favs - c.url else favs + c.url
     store.favorites = favs
     refreshRecs()
+    syncHomeChannel()
 }
 
 fun AppViewModel.hideChannel(c: Channel) { store.hiddenChannels = store.hiddenChannels + c.url; bump(); say(tx(R.string.channel_hidden)) }

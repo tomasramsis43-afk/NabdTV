@@ -1,0 +1,5 @@
+# Starter Baseline Profile: compile all of jolo's own code ahead of time on install.
+# The Compose and Media3 libraries ship their own profiles. This file is replaced by a precise profile
+# when the "Baseline Profile" workflow is run (.github/workflows/baseline-profile.yml).
+HSPLcom/nabd/tv/**->**(**)**
+Lcom/nabd/tv/**;

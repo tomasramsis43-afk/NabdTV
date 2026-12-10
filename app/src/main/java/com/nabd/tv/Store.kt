@@ -276,6 +276,18 @@ class Store(private val ctx: Context) {
     var decoderMode: String
         get() = g.getString("pl_decoder", DecoderMode.Auto.name) ?: DecoderMode.Auto.name
         set(v) = g.edit().putString("pl_decoder", v).apply()
+    /** The favourites row on the Android TV home screen (see HomeChannel). */
+    var homeChannel: Boolean
+        get() = g.getBoolean("homeChannel", true)
+        set(v) = g.edit().putBoolean("homeChannel", v).apply()
+    /** Launcher id of that row (-1 = not created). */
+    var homeChannelId: Long
+        get() = g.getLong("homeChannelId", -1L)
+        set(v) = g.edit().putLong("homeChannelId", v).apply()
+    /** Night mode: even volume (loud scenes down, quiet dialogue up), applied by the player's audio pipeline. */
+    var nightAudio: Boolean
+        get() = g.getBoolean("pl_night", false)
+        set(v) = g.edit().putBoolean("pl_night", v).apply()
     /** Audio/video sync correction in milliseconds (applied by the player's audio pipeline). */
     var audioDelayMs: Int
         get() = g.getInt("pl_audioDelay", 0).coerceIn(-2000, 2000)

@@ -849,4 +849,11 @@
     <string name="pc_aspect">Aspect ratio</string>
     <string name="pc_speed">Playback speed</string>
     <string name="hint_user">e.g. john123</string>
+    <string name="night_audio">Night mode (even volume)</string>
+    <string name="night_audio_off">Night mode off</string>
+    <string name="night_audio_hint">Turns loud scenes down and quiet dialogue up</string>
+    <string name="home_channel">jolo row on the TV home screen</string>
+    <string name="home_channel_name">jolo · Favourites</string>
+    <string name="home_channel_until">Now: %1$s · until %2$s</string>
+    <string name="afr_switched">Display: %1$s Hz</string>
 </resources>
