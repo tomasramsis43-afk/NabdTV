@@ -35,11 +35,19 @@ jobs:
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           gradle-version: 8.9
+      - name: Android SDK (preinstalled on runner)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
       - name: Initialize CodeQL
         uses: github/codeql-action/init@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
         with:
           languages: java-kotlin
-          build-mode: autobuild
+          build-mode: manual
+      # Autobuild compiled debug and release one after the other; the release Room/KSP step then read the schema
+      # file the debug step had just written and failed with "Empty schema file". One variant covers all the code.
+      - name: Build the debug variant for analysis
+        run: gradle assembleDebug --no-daemon --no-build-cache
       - name: Analyze without GitHub code-scanning upload
         uses: github/codeql-action/analyze@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
         with:
