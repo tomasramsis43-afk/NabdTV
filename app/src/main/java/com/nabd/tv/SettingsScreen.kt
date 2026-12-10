@@ -401,7 +401,14 @@ private fun AppearancePage(vm: AppViewModel, s: Store, upd: (() -> Unit) -> Unit
         Toggle(S(R.string.x_hide_titles), vm.hidePosterTitles) { vm.applyHidePosterTitles(it) }
         Toggle(S(R.string.x_hero_rotate), vm.heroRotate) { vm.applyHeroRotate(it) }
         if (LocalDevice.current.tv && android.os.Build.VERSION.SDK_INT >= 26) {
-            Toggle(S(R.string.home_channel), s.homeChannel) { on -> upd { s.homeChannel = on }; vm.syncHomeChannel() }
+            Toggle(S(R.string.home_channel), s.homeChannel) { on -> upd { s.homeChannel = on }; vm.syncHomeChannel { upd {} } }
+            // Why the row is (not) on the home screen. Tap: ask the launcher to show it when it is switched off there, else sync again.
+            Row2(S(R.string.home_status_label), HomeChannel.statusText(cx, s.homeChannelStatus)) {
+                val ask = if (HomeChannel.canAskToShow(s)) HomeChannel.askToShowIntent(s) else null
+                if (ask != null) runCatching { cx.findActivity()?.startActivityForResult(ask, 7311) }
+                vm.syncHomeChannel { upd {} }
+            }
+            Note(S(R.string.home_status_note))
         }
         Row2(S(R.string.a_ca5c3624), tr(Tab.valueOf(s.startSection).labelRes)) {
             vm.menu = MenuRequest(S(R.string.a_ca5c3624), Tab.entries.map { t -> Lang.str(cx, t.labelRes) to { upd { s.startSection = t.name } } })

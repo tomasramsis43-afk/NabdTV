@@ -284,6 +284,10 @@ class Store(private val ctx: Context) {
     var homeChannelId: Long
         get() = g.getLong("homeChannelId", -1L)
         set(v) = g.edit().putLong("homeChannelId", v).apply()
+    /** Result of the last home-screen row sync (see HomeChannel.statusText). */
+    var homeChannelStatus: String
+        get() = g.getString("homeChannelStatus", "") ?: ""
+        set(v) = g.edit().putString("homeChannelStatus", v).apply()
     /** Night mode: even volume (loud scenes down, quiet dialogue up), applied by the player's audio pipeline. */
     var nightAudio: Boolean
         get() = g.getBoolean("pl_night", false)

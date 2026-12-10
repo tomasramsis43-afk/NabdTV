@@ -856,4 +856,14 @@
     <string name="home_channel_name">jolo · المفضلة</string>
     <string name="home_channel_until">الآن: %1$s · حتى %2$s</string>
     <string name="afr_switched">الشاشة: %1$s Hz</string>
+    <string name="home_status_label">حالة الصف</string>
+    <string name="home_status_ok">ظاهر: %1$s قناة</string>
+    <string name="home_status_hidden">اتعمل (%1$s قناة) بس مقفول في الشاشة الرئيسية. اضغط هنا لإظهاره</string>
+    <string name="home_status_empty">مفيش قنوات لايف في المفضلة أو سجل المشاهدة</string>
+    <string name="home_status_noprovider">الجهاز ده مش بيدعم صفوف التطبيقات على الشاشة الرئيسية</string>
+    <string name="home_status_old">محتاج Android 8 أو أحدث</string>
+    <string name="home_status_off">متوقف</string>
+    <string name="home_status_err">خطأ: %1$s</string>
+    <string name="home_status_none">لسه ما اتعملش. اضغط للتحديث</string>
+    <string name="home_status_note">لو الحالة "ظاهر" والصف مش موجود، يبقى الشاشة الرئيسية (زي Google TV) مش بتعرض صفوف التطبيقات. في Android TV العادي: آخر الشاشة الرئيسية ← تخصيص القنوات ← jolo</string>
 </resources>
