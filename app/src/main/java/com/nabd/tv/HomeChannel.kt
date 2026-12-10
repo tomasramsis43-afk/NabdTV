@@ -50,11 +50,42 @@ object HomeChannel {
         return base.asSequence().filter(allowed).distinctBy { it.url }.take(max).toList()
     }
 
+    /**
+     * What happened at the last sync, shown under the setting so the viewer can see why the row is (not) there.
+     * Stored as "code" or "code:detail": ok:N, hidden:N (made but switched off on the launcher), empty, noprovider, old, off, err:message.
+     */
+    fun statusText(ctx: Context, raw: String): String {
+        val code = raw.substringBefore(':')
+        val detail = raw.substringAfter(':', "")
+        return when (code) {
+            "ok" -> Lang.str(ctx, R.string.home_status_ok, detail)
+            "hidden" -> Lang.str(ctx, R.string.home_status_hidden, detail)
+            "empty" -> Lang.str(ctx, R.string.home_status_empty)
+            "noprovider" -> Lang.str(ctx, R.string.home_status_noprovider)
+            "old" -> Lang.str(ctx, R.string.home_status_old)
+            "off" -> Lang.str(ctx, R.string.home_status_off)
+            "err" -> Lang.str(ctx, R.string.home_status_err, detail)
+            else -> Lang.str(ctx, R.string.home_status_none)
+        }
+    }
+
+    /** True when the row exists but the launcher has it switched off (the viewer can be asked to add it). */
+    fun canAskToShow(store: Store): Boolean = Build.VERSION.SDK_INT >= 26 && store.homeChannelId >= 0 && store.homeChannelStatus.startsWith("hidden")
+
+    /** The system dialog "Add jolo to the home screen?" (Android TV launcher); null when there is no row yet. */
+    fun askToShowIntent(store: Store): Intent? {
+        if (Build.VERSION.SDK_INT < 26) return null
+        val id = store.homeChannelId.takeIf { it >= 0 } ?: return null
+        return Intent(TvContractCompat.ACTION_REQUEST_CHANNEL_BROWSABLE).putExtra(TvContractCompat.EXTRA_CHANNEL_ID, id)
+    }
+
     /** Rebuilds the row from the current lists. Call off the main thread. */
     fun sync(ctx: Context, store: Store, channels: List<Channel>, epg: Map<String, List<Prog>>) {
-        if (Build.VERSION.SDK_INT < 26 || !isTelevision(ctx)) return
+        if (Build.VERSION.SDK_INT < 26) { store.homeChannelStatus = "old"; return }
+        if (!isTelevision(ctx)) return
         runCatching {
-            if (!store.homeChannel) { remove(ctx, store); return }
+            if (!store.homeChannel) { remove(ctx, store); store.homeChannelStatus = "off"; return }
+            if (!hasTvProvider(ctx)) { store.homeChannelStatus = "noprovider"; return }
             val parental = Parental(store)   // a fresh, locked instance: an unlocked session never leaks to the home screen
             val hidden = store.hiddenChannels
             val live = channels.filter { kindOf(it) == Kind.Live }
@@ -63,8 +94,25 @@ object HomeChannel {
             val tiles = pick(live, store.favorites, recent, { c ->
                 c.url !in hidden && parental.visible(c) && !(store.hasPin && c.group in store.lockedGroups)
             }).map { c -> Tile(c.url, c.name, c.logo, VmLogic.nowNext(epg[c.url], now).first) }
+            if (tiles.isEmpty()) { publish(ctx, store, tiles); store.homeChannelStatus = "empty"; return }
             publish(ctx, store, tiles)
-        }.onFailure { Diag.note("homeChannel", it) }
+            store.homeChannelStatus = (if (isBrowsable(ctx, store.homeChannelId)) "ok:" else "hidden:") + tiles.size
+        }.onFailure {
+            Diag.note("homeChannel", it)
+            store.homeChannelStatus = "err:" + (it.message ?: it.javaClass.simpleName).take(120)
+        }
+    }
+
+    private fun hasTvProvider(ctx: Context): Boolean =
+        ctx.contentResolver.acquireContentProviderClient(TvContractCompat.AUTHORITY)?.let { it.close(); true } ?: false
+
+    /** Whether the launcher shows our channel (the viewer can switch app rows off in "Customize channels"). */
+    private fun isBrowsable(ctx: Context, id: Long): Boolean {
+        if (id < 0) return false
+        return runCatching {
+            ctx.contentResolver.query(TvContractCompat.buildChannelUri(id), arrayOf(TvContractCompat.Channels.COLUMN_BROWSABLE), null, null, null)
+                ?.use { c -> c.moveToFirst() && c.getInt(0) == 1 }
+        }.getOrNull() ?: true   // unreadable: do not claim it is hidden
     }
 
     fun remove(ctx: Context, store: Store) {
