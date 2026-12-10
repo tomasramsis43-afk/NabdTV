@@ -187,7 +187,7 @@ fun SetupScreen(vm: AppViewModel) {
                 } else {
                     SetupField(S(R.string.a_7dbbd516), host, { host = it; formError = null }, "http://server:port", keyboard = KeyboardType.Uri)
                     Spacer(Modifier.height(12.dp))
-                    SetupField(S(R.string.a_794f68a2), user, { user = it; formError = null }, "username")
+                    SetupField(S(R.string.a_794f68a2), user, { user = it; formError = null }, S(R.string.hint_user))
                     Spacer(Modifier.height(12.dp))
                     SetupField(S(R.string.a_7ba22cf7), pass, { pass = it; formError = null }, "••••••••", password = true, ime = ImeAction.Done, onDone = ::submit)
                 }

@@ -61,27 +61,35 @@ fun MBtn(
     filled: Boolean = true,
     modifier: Modifier = Modifier,
     tint: Color = AccentFill,
+    icon: Ic? = null,
+    description: String? = null,
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(Radius.small)
-    val pad = PaddingValues(horizontal = 18.dp, vertical = 0.dp)
+    val pad = PaddingValues(horizontal = if (text.isEmpty() && icon != null) 14.dp else 18.dp, vertical = 0.dp)
     var focused by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (focused) 1.05f else 1f, tween(130), label = "btnZoom")
     val m = modifier.heightIn(min = LocalDevice.current.control).scale(sc).onFocusChanged { focused = it.isFocused }
+        .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
+    @Composable fun label(color: Color) {
+        if (icon != null) NIcon(icon, color, 20.dp)
+        if (icon != null && text.isNotEmpty()) Spacer(Modifier.width(8.dp))
+        if (text.isNotEmpty()) androidx.compose.material3.Text(text, maxLines = 1, fontWeight = if (color == OnAccent) FontWeight.SemiBold else null, color = color)
+    }
     // A white ring is the one thing that always reads at TV distance, whatever the tint underneath.
     val ring = if (focused) BorderStroke(2.dp, Color.White) else null
     if (filled) Button(
         onClick = onClick, modifier = m, shape = shape, contentPadding = pad,
         border = ring,
         colors = ButtonDefaults.buttonColors(containerColor = tint, contentColor = OnAccent)
-    ) { androidx.compose.material3.Text(text, maxLines = 1, fontWeight = FontWeight.SemiBold) }
+    ) { label(OnAccent) }
     else OutlinedButton(
         onClick = onClick, modifier = m, shape = shape, contentPadding = pad,
         border = ring ?: BorderStroke(1.dp, if (tint == AccentFill) Hairline else tint.copy(alpha = 0.45f)),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (focused) Color(0x2EFFFFFF) else GlassFill, contentColor = Ink
         )
-    ) { androidx.compose.material3.Text(text, maxLines = 1, color = Ink) }
+    ) { label(Ink) }
 }
 
 /** Round glass icon button (header actions). */

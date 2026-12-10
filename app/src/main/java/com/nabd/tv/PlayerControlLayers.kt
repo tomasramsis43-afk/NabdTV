@@ -64,7 +64,7 @@ internal fun BoxScope.PlayerControlLayers(
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PlayerRoundButton("✕", size = 42) { vm.stop() }
+            PlayerRoundButton("", size = 42, icon = Ic.Close, description = S(R.string.pc_close)) { vm.stop() }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 val name = if (seriesKey != null) (vm.detail?.name ?: ch.name) + " — " + ch.name else ch.name
@@ -79,15 +79,15 @@ internal fun BoxScope.PlayerControlLayers(
                     modifier = Modifier.background(Color(0x66000000), RoundedCornerShape(8.dp)).padding(8.dp))
                 Spacer(Modifier.width(8.dp))
             }
-            PlayerRoundButton("📊", size = 40, active = ui.stats) { ui.stats = !ui.stats }
+            PlayerRoundButton("", size = 40, active = ui.stats, icon = Ic.Stats, description = S(R.string.pc_stats)) { ui.stats = !ui.stats }
             Spacer(Modifier.width(6.dp))
             if (dev.touch) {
-                PlayerRoundButton("🔒", size = 40) { actions.toggleLock() }
+                PlayerRoundButton("", size = 40, icon = Ic.Lock, description = S(R.string.pc_lock)) { actions.toggleLock() }
                 Spacer(Modifier.width(6.dp))
             }
-            PlayerRoundButton("⛶", size = 40) { actions.enterPip() }
+            PlayerRoundButton("", size = 40, icon = Ic.Pip, description = S(R.string.pc_pip)) { actions.enterPip() }
             Spacer(Modifier.width(6.dp))
-            PlayerRoundButton("⚙", size = 40) { openSheet(PlayerTab.Playback) }
+            PlayerRoundButton("", size = 40, icon = Ic.Settings, description = S(R.string.pc_settings)) { openSheet(PlayerTab.Playback) }
         }
     }
 
@@ -210,26 +210,30 @@ internal fun BoxScope.PlayerControlLayers(
                         PlayerButton(S(R.string.a_76ad5744)) { player.seekToDefaultPosition(); ui.ping++ }
                     }
                 } else {
-                    PlayerButton("⏮", enabled = vm.hasPreviousEpisode(chRef.value)) { actions.prevEpisode() }
+                    PlayerButton("", enabled = vm.hasPreviousEpisode(chRef.value), icon = Ic.Prev, description = S(R.string.pc_prev)) { actions.prevEpisode() }
                 }
-                PlayerButton("⏪ ${ui.seekInterval}") { actions.seekBy(-ui.seekInterval * 1_000L) }
+                PlayerButton("${ui.seekInterval}", icon = Ic.Rewind, description = S(R.string.pc_rewind, ui.seekInterval)) { actions.seekBy(-ui.seekInterval * 1_000L) }
                 PlayerRoundButton(
-                    if (ui.playing) "⏸" else "▶", size = 54, focusRequester = playFocus
+                    "", size = 54, focusRequester = playFocus,
+                    icon = if (ui.playing) Ic.Pause else Ic.Play, description = S(if (ui.playing) R.string.pc_pause else R.string.pc_play)
                 ) { actions.togglePlay() }
-                PlayerButton("${ui.seekInterval} ⏩") { actions.seekBy(ui.seekInterval * 1_000L) }
+                PlayerButton("${ui.seekInterval}", icon = Ic.Forward, description = S(R.string.pc_forward, ui.seekInterval)) { actions.seekBy(ui.seekInterval * 1_000L) }
                 if (!live) {
-                    PlayerButton("⏭", enabled = vm.hasNextEpisode(chRef.value)) { actions.nextEpisode() }
+                    PlayerButton("", enabled = vm.hasNextEpisode(chRef.value), icon = Ic.Next, description = S(R.string.pc_next)) { actions.nextEpisode() }
                 }
-                PlayerButton(if (am.isStreamMute(AudioManager.STREAM_MUSIC)) "🔇" else "🔊") { actions.toggleMute() }
+                run {
+                    val muted = am.isStreamMute(AudioManager.STREAM_MUSIC)
+                    PlayerButton("", icon = if (muted) Ic.Mute else Ic.Speaker, description = S(if (muted) R.string.pc_unmute else R.string.pc_mute)) { actions.toggleMute() }
+                }
                 if (!live && vm.episodes.any { it.url == chRef.value.url }) PlayerButton(S(R.string.a_88259e6d)) { openSheet(PlayerTab.Episodes) }
                 PlayerButton(S(R.string.a_b75445ac), active = ui.subOn) { openSheet(PlayerTab.Subtitles) }
                 PlayerButton(S(R.string.a_1b377a5e), active = store.audioBoost) { openSheet(PlayerTab.Audio) }
-                PlayerButton(if (ui.speed == 1f) S(R.string.a_3f4a4d97) else "⏱ ${ui.speed}x", active = ui.speed != 1f) { openSheet(PlayerTab.Playback) }
-                PlayerButton("⛶ ${ui.aspect.label.substringBefore(' ')}") { openSheet(PlayerTab.Display) }
-                PlayerButton("🔁", active = ui.loop) { actions.setLoop(!ui.loop) }
+                PlayerButton(if (ui.speed == 1f) S(R.string.a_3f4a4d97) else "${ui.speed}x", active = ui.speed != 1f, icon = if (ui.speed == 1f) null else Ic.Speed, description = S(R.string.pc_speed)) { openSheet(PlayerTab.Playback) }
+                PlayerButton(ui.aspect.label.substringBefore(' '), icon = Ic.Aspect, description = S(R.string.pc_aspect)) { openSheet(PlayerTab.Display) }
+                PlayerButton("", active = ui.loop, icon = Ic.Loop, description = S(R.string.pc_loop)) { actions.setLoop(!ui.loop) }
                 if (dev.touch) PlayerButton(S(R.string.a_b82b4db1)) { actions.toggleLock() }
                 PlayerButton(S(R.string.a_c01ec84a)) { openSheet(PlayerTab.Playback) }
-                PlayerButton("📊") { ui.stats = !ui.stats }
+                PlayerButton("", icon = Ic.Stats, description = S(R.string.pc_stats)) { ui.stats = !ui.stats }
             }
         }
     }

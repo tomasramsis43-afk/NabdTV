@@ -76,7 +76,7 @@ private fun MatchCard(vm: AppViewModel, m: Matches.Match, now: Long, w: Dp) {
                 Text("×", fontSize = 12.sp, color = TextMuted)
                 Text(m.away, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
-            Text(tr(R.string.matches_channels, m.channels.size), fontSize = 11.sp, color = TextSecondary, maxLines = 1)
+            Text(tr(R.string.matches_channels, m.channels.size), fontSize = 12.sp, color = TextSecondary, maxLines = 1)
         }
     }
 }

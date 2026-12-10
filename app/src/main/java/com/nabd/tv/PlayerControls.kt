@@ -5,6 +5,8 @@
 
 package com.nabd.tv
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.annotation.StringRes
 
 import androidx.compose.foundation.background
@@ -203,11 +205,18 @@ fun PlayerButton(
     enabled: Boolean = true,
     big: Boolean = false,
     focusRequester: FocusRequester? = null,
+    icon: Ic? = null,
+    description: String? = null,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(if (big) 30.dp else 14.dp)
-    val h = if (big) 58.dp else if (LocalDevice.current.tv) 44.dp else 42.dp
+    val h = if (big) 58.dp else if (LocalDevice.current.tv) 44.dp else 48.dp
+    val fg = when {
+        !enabled -> Color(0x66FFFFFF)
+        active -> OnAccent
+        else -> Color.White
+    }
     Box(
         modifier
             .heightIn(min = h)
@@ -231,19 +240,19 @@ fun PlayerButton(
                 },
                 shape
             )
+            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
             .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = if (big) 22.dp else 14.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            label, fontSize = if (big) 19.sp else 14.sp, maxLines = 1,
-            fontWeight = if (active || focused) FontWeight.Bold else FontWeight.Medium,
-            color = when {
-                !enabled -> Color(0x66FFFFFF)
-                active -> OnAccent
-                else -> Color.White
-            }
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) NIcon(icon, fg, if (big) 24.dp else 20.dp)
+            if (icon != null && label.isNotEmpty()) Spacer(Modifier.width(7.dp))
+            if (label.isNotEmpty()) Text(
+                label, fontSize = if (big) 19.sp else 14.sp, maxLines = 1,
+                fontWeight = if (active || focused) FontWeight.Bold else FontWeight.Medium, color = fg
+            )
+        }
     }
 }
 
@@ -256,24 +265,33 @@ fun PlayerRoundButton(
     active: Boolean = false,
     enabled: Boolean = true,
     focusRequester: FocusRequester? = null,
+    icon: Ic? = null,
+    description: String? = null,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
+    // On touch screens the tappable area is at least 48dp even when the visible circle is smaller.
+    val hit = if (LocalDevice.current.touch) maxOf(size, 48) else size
+    val fg = if (enabled) Color.White else Color(0x66FFFFFF)
     Box(
         modifier
-            .size(size.dp)
+            .size(hit.dp)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
             .clip(CircleShape)
-            .background(if (active) AccentFill else if (focused) Color(0xFF2A2F55) else Color(0xAA151824))
-            .border(if (focused) 3.dp else 1.dp, if (focused) Color.White else OverlayLine, CircleShape)
+            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
             .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            glyph, fontSize = (size * 0.42f).sp, color = if (enabled) Color.White else Color(0x66FFFFFF),
-            fontWeight = FontWeight.Bold
-        )
+        Box(
+            Modifier.size(size.dp).clip(CircleShape)
+                .background(if (active) AccentFill else if (focused) Color(0xFF2A2F55) else Color(0xAA151824))
+                .border(if (focused) 3.dp else 1.dp, if (focused) Color.White else OverlayLine, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (icon != null) NIcon(icon, fg, (size * 0.46f).dp)
+            else Text(glyph, fontSize = (size * 0.42f).sp, color = fg, fontWeight = FontWeight.Bold)
+        }
     }
 }
 

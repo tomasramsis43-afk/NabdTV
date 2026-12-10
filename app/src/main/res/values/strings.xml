@@ -828,4 +828,25 @@
     <string name="perr_network">تعذّر الاتصال. تحقق من الإنترنت ثم أعد المحاولة</string>
     <string name="perr_decoder">هذا الجهاز لا يستطيع فك ترميز هذا البث. جرّب مشغّلاً خارجياً</string>
     <string name="perr_format">صيغة البث غير صالحة أو غير مدعومة. جرّب مشغّلاً خارجياً</string>
+    <string name="pc_close">إغلاق</string>
+    <string name="pc_stats">إحصاءات التشغيل</string>
+    <string name="pc_lock">قفل الشاشة</string>
+    <string name="pc_unlock">فتح قفل الشاشة</string>
+    <string name="pc_pip">صورة داخل صورة</string>
+    <string name="pc_settings">إعدادات المشغّل</string>
+    <string name="pc_back">رجوع</string>
+    <string name="pc_play">تشغيل</string>
+    <string name="pc_pause">إيقاف مؤقت</string>
+    <string name="pc_prev">الحلقة السابقة</string>
+    <string name="pc_next">الحلقة التالية</string>
+    <string name="pc_rewind">رجوع %1$d ثانية</string>
+    <string name="pc_forward">تقديم %1$d ثانية</string>
+    <string name="pc_mute">كتم الصوت</string>
+    <string name="pc_unmute">إلغاء كتم الصوت</string>
+    <string name="pc_loop">تكرار</string>
+    <string name="pc_like">أعجبني</string>
+    <string name="pc_dislike">لم يعجبني</string>
+    <string name="pc_aspect">أبعاد الصورة</string>
+    <string name="pc_speed">سرعة التشغيل</string>
+    <string name="hint_user">مثال: ahmed123</string>
 </resources>

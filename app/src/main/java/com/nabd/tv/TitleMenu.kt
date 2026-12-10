@@ -90,7 +90,7 @@ fun TitleMenu(vm: AppViewModel, c: Channel) {
                             Focusable(onClick = { close(); if (kind == Kind.Movie) vm.play(a) else vm.open(a) }, modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                                     Text(a.name, fontSize = 15.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (a.group.isNotBlank()) Text(a.group, fontSize = 11.sp, color = Color(0x99FFFFFF), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (a.group.isNotBlank()) Text(a.group, fontSize = 12.sp, color = Color(0x99FFFFFF), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }

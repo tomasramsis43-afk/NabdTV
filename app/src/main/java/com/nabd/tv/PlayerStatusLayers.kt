@@ -39,7 +39,7 @@ internal fun BoxScope.PlayerStatusLayers(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text("🔒 ${S(if (ui.lockHint) R.string.x_lock_hint else R.string.x_locked)}", color = Color.White, fontSize = 15.sp)
-            PlayerRoundButton("🔓", size = 34) { actions.toggleLock() }
+            PlayerRoundButton("", size = 34, icon = Ic.Unlock, description = S(R.string.pc_unlock)) { actions.toggleLock() }
         }
     }
 

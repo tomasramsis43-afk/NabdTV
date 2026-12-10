@@ -77,7 +77,7 @@ internal fun ContinueCard(vm: AppViewModel, d: Device, item: ContinueItem) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Scrim.copy(alpha = 0.75f)))))
             Text("\u25B6", color = Color.White, fontSize = 20.sp, modifier = Modifier.align(Alignment.Center))
             if (item.badge.isNotEmpty()) Text(
-                item.badge, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                item.badge, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(Scrim.copy(alpha = 0.7f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp)
             )
             if (item.progress > 0f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(item.progress).height(3.dp).background(Accent))
@@ -91,7 +91,7 @@ internal fun ContinueCard(vm: AppViewModel, d: Device, item: ContinueItem) {
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp)
         )
         if (item.subtitle.isNotEmpty()) Text(
-            item.subtitle, fontSize = 11.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            item.subtitle, fontSize = 12.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp)
         )
     }

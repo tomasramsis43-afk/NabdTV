@@ -119,7 +119,7 @@ private fun UpcomingCard(u: UpcomingItem, wide: Boolean, w: Dp, onClick: () -> U
             AsyncImage(model = sharp, contentDescription = null, contentScale = if (fits) ContentScale.Crop else ContentScale.Fit, modifier = Modifier.fillMaxSize())
             if (days != null) {
                 Text(
-                    releaseIn(days), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1,
+                    releaseIn(days), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1,
                     modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
                         .clip(RoundedCornerShape(8.dp)).background(Color(0xCC05060A)).padding(horizontal = 7.dp, vertical = 3.dp)
                 )

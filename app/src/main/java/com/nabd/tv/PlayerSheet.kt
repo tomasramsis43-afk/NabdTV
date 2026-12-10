@@ -207,18 +207,18 @@ fun PlayerSheet(
                 .padding(horizontal = 18.dp, vertical = 16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PlayerRoundButton("✕", size = 38) { onClose() }
+                PlayerRoundButton("", size = 38, icon = Ic.Close, description = S(R.string.pc_close)) { onClose() }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(S(R.string.a_30c78ed3), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
                     Text(ch.name, fontSize = 12.sp, color = TextSecondary, maxLines = 1)
                 }
-                if (ui.stats) PlayerRoundButton("📊", size = 38, active = true) { ui.stats = false }
+                if (ui.stats) PlayerRoundButton("", size = 38, active = true, icon = Ic.Stats, description = S(R.string.pc_stats)) { ui.stats = false }
             }
 
             Spacer(Modifier.height(14.dp))
             if (!home) {
-                PlayerButton("←  " + (if (tab == PlayerTab.Subtitles || tab == PlayerTab.Audio) S(R.string.tab_subs_audio) else tab.label), active = true, focusRequester = tabFocus, onClick = { home = true; choice = null; lastRow = null })
+                PlayerButton((if (tab == PlayerTab.Subtitles || tab == PlayerTab.Audio) S(R.string.tab_subs_audio) else tab.label), active = true, focusRequester = tabFocus, icon = Ic.Back, onClick = { home = true; choice = null; lastRow = null })
             }
             Spacer(Modifier.height(10.dp))
 
@@ -226,7 +226,7 @@ fun PlayerSheet(
                 val c = choice!!
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        PlayerRoundButton("←", size = 36) { choice = null }
+                        PlayerRoundButton("", size = 36, icon = Ic.Back, description = S(R.string.pc_back)) { choice = null }
                         Spacer(Modifier.width(10.dp))
                         Text(c.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Accent, maxLines = 1)
                     }

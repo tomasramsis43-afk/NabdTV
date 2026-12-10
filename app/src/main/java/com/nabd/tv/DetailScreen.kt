@@ -235,8 +235,11 @@ fun DetailScreen(vm: AppViewModel) {
                             if (DownloadRules.isDownloadable(c.url)) DownloadButton(vm, c.name, c.url, info?.poster ?: c.logo, btnPal.accent)
                         }
                         MBtn(if (c.url in vm.favs) tr(R.string.detail_fav_on) else tr(R.string.detail_fav_off), filled = false, tint = btnPal.accent, modifier = if (isSeries) Modifier.focusRequester(favFocus) else Modifier) { vm.toggleFav(c) }
-                        MBtn((if (c.url in vm.liked) "✓ " else "") + "👍", filled = false, tint = btnPal.accent) { vm.rate(c, true) }
-                        MBtn((if (c.url in vm.disliked) "✓ " else "") + "👎", filled = false, tint = btnPal.accent) { vm.rate(c, false) }
+                        // The chosen rating is a filled button; screen readers hear "I like it" / "Not for me".
+                        MBtn("", filled = c.url in vm.liked, tint = if (c.url in vm.liked) buttonTone(btnPal.primary) else btnPal.accent,
+                            icon = Ic.ThumbUp, description = tr(R.string.pc_like)) { vm.rate(c, true) }
+                        MBtn("", filled = c.url in vm.disliked, tint = if (c.url in vm.disliked) buttonTone(btnPal.primary) else btnPal.accent,
+                            icon = Ic.ThumbDown, description = tr(R.string.pc_dislike)) { vm.rate(c, false) }
                         val trailerId = info?.trailer.orEmpty()
                         MBtn(if (trailerId.isNotBlank()) tr(R.string.detail_trailer) else tr(R.string.detail_trailer_search), filled = false, tint = btnPal.accent) {
                             val url = if (trailerId.isNotBlank()) "https://www.youtube.com/watch?v=" + android.net.Uri.encode(trailerId)
@@ -301,7 +304,7 @@ fun DetailScreen(vm: AppViewModel) {
                                 )
                                 if (synCut) {
                                     Spacer(Modifier.height(4.dp))
-                                    Text(tr(R.string.detail_more), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = btnPal.accent, textAlign = androidx.compose.ui.text.style.TextAlign.Left)
+                                    Text(tr(R.string.detail_more), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = btnPal.accent, textAlign = androidx.compose.ui.text.style.TextAlign.Left)
                                 }
                             }
                         }
@@ -309,7 +312,7 @@ fun DetailScreen(vm: AppViewModel) {
                     if (info != null && info.cast.isNotBlank() && !shortScreen) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            tr(R.string.detail_cast, info.cast), fontSize = 11.5.sp, color = Color(0xFFC3C8D8), textAlign = androidx.compose.ui.text.style.TextAlign.Left,
+                            tr(R.string.detail_cast, info.cast), fontSize = 12.sp, color = Color(0xFFC3C8D8), textAlign = androidx.compose.ui.text.style.TextAlign.Left,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(if (narrow) 1f else 0.62f)
                         )
                     }
@@ -421,7 +424,7 @@ private fun CastRow(info: VodInfo?, edge: EdgePad) {
                     else Text(p.name.trim().take(1), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
                 }
                 Spacer(Modifier.height(5.dp))
-                Text(p.name, fontSize = 11.sp, color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 14.sp)
+                Text(p.name, fontSize = 12.sp, color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 15.sp)
             }
         }
     }
@@ -553,7 +556,7 @@ private fun EpisodeCard(
         Spacer(Modifier.height(7.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(tr(R.string.ep_number, e.num), fontSize = if (d.tv) 13.sp else 12.sp, color = Accent, fontWeight = FontWeight.Bold, maxLines = 1)
-            if (h?.finished == true) Text(tr(R.string.ep_watched), fontSize = 11.sp, color = TextMuted, maxLines = 1)
+            if (h?.finished == true) Text(tr(R.string.ep_watched), fontSize = 12.sp, color = TextMuted, maxLines = 1)
         }
         if (e.title.isNotBlank()) {
             Text(
@@ -562,7 +565,7 @@ private fun EpisodeCard(
             )
         }
         if (e.plot.isNotBlank() && d.heightDp >= 500) {
-            Text(e.plot, fontSize = 11.5.sp, lineHeight = 15.sp, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(e.plot, fontSize = 12.sp, lineHeight = 15.sp, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
