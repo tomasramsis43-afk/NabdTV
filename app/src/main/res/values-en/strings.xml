@@ -824,7 +824,7 @@
     <string name="no_results_for">No results for “%1$s”</string>
     <string name="perr_denied">The provider refused playback. Your subscription may have expired or your login changed</string>
     <string name="perr_gone">This title is no longer available from your provider</string>
-    <string name="perr_server">Your provider's server is having trouble right now. Try again shortly</string>
+    <string name="perr_server">Your provider\'s server is having trouble right now. Try again shortly</string>
     <string name="perr_network">Could not connect. Check your internet connection and try again</string>
     <string name="perr_decoder">This device cannot decode this stream. Try an external player</string>
     <string name="perr_format">The stream format is broken or not supported. Try an external player</string>
