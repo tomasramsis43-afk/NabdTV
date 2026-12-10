@@ -56,11 +56,11 @@ object Ui {
 class AccentPalette(val dark: Color, val fillDark: Color, val light: Color)
 val AccentPalettes = listOf(
     AccentPalette(Color(0xFF8A93FF), Color(0xFF5C63E8), Color(0xFF4A55D6)),   // indigo (default)
-    AccentPalette(Color(0xFF4FD1C5), Color(0xFF1F8F86), Color(0xFF0F766E)),   // teal
+    AccentPalette(Color(0xFF4FD1C5), Color(0xFF1B7E76), Color(0xFF0F766E)),   // teal
     AccentPalette(Color(0xFFFF8FB1), Color(0xFFD63E75), Color(0xFFC2255C)),   // rose
-    AccentPalette(Color(0xFFFFC857), Color(0xFFB4690C), Color(0xFF9A6B12)),   // amber
-    AccentPalette(Color(0xFF7EE081), Color(0xFF2F8F42), Color(0xFF2B8A3E)),   // green
-    AccentPalette(Color(0xFFFF9F68), Color(0xFFD9480F), Color(0xFFD9480F))    // orange
+    AccentPalette(Color(0xFFFFC857), Color(0xFFA15E0A), Color(0xFF9A6B12)),   // amber
+    AccentPalette(Color(0xFF7EE081), Color(0xFF287D3A), Color(0xFF287D3A)),   // green
+    AccentPalette(Color(0xFFFF9F68), Color(0xFFC2410C), Color(0xFFC2410C))    // orange
 )
 private val pal: AccentPalette get() = AccentPalettes[Ui.accent.coerceIn(0, AccentPalettes.lastIndex)]
 
@@ -69,15 +69,16 @@ private val pal: AccentPalette get() = AccentPalettes[Ui.accent.coerceIn(0, Acce
 val Accent: Color get() = if (Ui.dark) pal.dark else pal.light
 /** Solid variant for filled buttons/chips: white text keeps AA contrast on it. */
 val AccentFill: Color get() = if (Ui.dark) pal.fillDark else pal.light
-val Accent2: Color get() = if (Ui.dark) Color(0xFFE5B567) else Color(0xFF9A6B12)
+val Accent2: Color get() = if (Ui.dark) Color(0xFFE5B567) else Color(0xFF8A5F10)
 val OnAccent: Color get() = Color.White
 
 val Bg: Color get() = if (Ui.dark) (if (Ui.black) Color.Black else Color(0xFF08090D)) else Color(0xFFF5F6FA)
 val Surf: Color get() = if (Ui.dark) (if (Ui.black) Color(0xFF0C0C0F) else Color(0xFF14161D)) else Color.White
 val SurfHigh: Color get() = if (Ui.dark) (if (Ui.black) Color(0xFF151519) else Color(0xFF1B1E27)) else Color(0xFFEDEFF5)
 val Ink: Color get() = if (Ui.dark) Color(0xFFF3F5FA) else Color(0xFF14161D)
-val TextSecondary: Color get() = if (Ui.dark) Color(0xFF98A0B3) else Color(0xFF646B7C)
-val TextMuted: Color get() = if (Ui.dark) Color(0xFF6B7385) else Color(0xFF8B92A4)
+val TextSecondary: Color get() = if (Ui.dark) Color(0xFF98A0B3) else Color(0xFF4F5566)
+// Muted text still meets WCAG AA (4.5:1) on Bg / Surf / SurfHigh in both themes.
+val TextMuted: Color get() = if (Ui.dark) Color(0xFF828A9C) else Color(0xFF656C7F)
 
 /** Text on top of video/overlays: always light, independent of the app theme. */
 val OverlayText = Color(0xFFB8C2CF)
@@ -88,9 +89,9 @@ val OverlayLine = Color(0x44FFFFFF)
 val OverlayScrim = Color(0x99000000)
 val OverlayScrimStrong = Color(0xCC000000)
 
-val Danger: Color get() = if (Ui.dark) Color(0xFFFF7B7B) else Color(0xFFD93B3B)
-val Ok: Color get() = if (Ui.dark) Color(0xFF4BD6A2) else Color(0xFF12855D)
-val Warn: Color get() = if (Ui.dark) Color(0xFFFFC65C) else Color(0xFF9A6B12)
+val Danger: Color get() = if (Ui.dark) Color(0xFFFF7B7B) else Color(0xFFC62828)
+val Ok: Color get() = if (Ui.dark) Color(0xFF4BD6A2) else Color(0xFF0E7A54)
+val Warn: Color get() = if (Ui.dark) Color(0xFFFFC65C) else Color(0xFF8A5F10)
 
 val GlassFill: Color get() = if (Ui.dark) Color(0x0DFFFFFF) else Color(0xCCFFFFFF)
 val GlassBorder: Color get() = if (Ui.dark) Color(0x1FFFFFFF) else Color(0xFFE3E6EF)

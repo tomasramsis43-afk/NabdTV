@@ -31,7 +31,8 @@ data class Channel(
 
 /** A provider login kept so the viewer can switch between providers. kind = "xtream" (address = host) or "m3u" (address = playlist URL). */
 /** [icon] (an emoji, "" = none) and [color] (index into [SOURCE_DOTS], 0 = default) are the provider's own look in the switcher. */
-data class SavedSource(val id: String, val name: String, val kind: String, val address: String, val user: String = "", val pass: String = "", val icon: String = "", val color: Int = 0)
+/** [updatedAt] is when the viewer last changed this entry (ms); it decides which copy wins when two devices sync. */
+data class SavedSource(val id: String, val name: String, val kind: String, val address: String, val user: String = "", val pass: String = "", val icon: String = "", val color: Int = 0, val updatedAt: Long = 0L)
 
 val SOURCE_ICONS = listOf("📺", "🎬", "⚽", "🌍", "⭐", "🏠", "👨‍👩‍👧", "🎮")
 val SOURCE_DOTS = listOf("⚪", "🔴", "🔵", "🟢", "🟠", "🟣")

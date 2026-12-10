@@ -198,7 +198,8 @@ private fun HomeTab(vm: AppViewModel, d: Device) {
     val shelves = vm.shelves
     if (shelves.isEmpty() && vm.loading) { SkeletonGrid(d); return }
     if (shelves.isEmpty()) {
-        Text(tr(R.string.home_empty), color = TextSecondary, modifier = Modifier.padding(16.dp))
+        if (vm.all.isEmpty()) EmptyState(tr(R.string.home_empty), tr(R.string.empty_add_provider) to { vm.openSetup() }, tr(R.string.empty_refresh) to { vm.refresh() })
+        else EmptyState(tr(R.string.home_empty), tr(R.string.empty_refresh) to { vm.refresh() })
         return
     }
 
@@ -586,7 +587,11 @@ private fun BrowseTab(vm: AppViewModel, d: Device) {
             return
         }
         if (items.isEmpty() && (vm.loading || vm.vodLoading)) { SkeletonGrid(d); return }
-        if (items.isEmpty()) Text(tr(R.string.no_results), color = TextSecondary, fontSize = 15.sp)
+        if (items.isEmpty()) {
+            if (vm.query.isNotBlank()) EmptyState(tr(R.string.no_results_for, vm.query.trim()), tr(R.string.empty_clear_search) to { vm.query = "" })
+            else EmptyState(tr(R.string.no_results), tr(R.string.empty_refresh) to { vm.refresh() })
+            return
+        }
         val gridState = vm.gridState(vm.tab.name + "|" + vm.group)
         WarmAhead(vm, gridState, items)
         LazyVerticalGrid(

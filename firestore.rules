@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// jolo: the only data in Firestore is each user's encrypted provider list (see app/.../CloudSources.kt).
+// Deploy with:  firebase deploy --only firestore:rules   (project iptv-aa6e0)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{uid}/sources/{docId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      // Only the encrypted shape is accepted, so a client can never store a provider in plain text again.
+      function isEncryptedDoc() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['v', 'data', 'updatedAt'])
+          && d.keys().hasAll(['v', 'data', 'updatedAt'])
+          && d.v == 2
+          && d.data is string && d.data.size() > 0 && d.data.size() <= 16384
+          && d.data.matches('^[0-9a-f]+$')
+          && d.updatedAt is int;
+      }
+
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && isEncryptedDoc();
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

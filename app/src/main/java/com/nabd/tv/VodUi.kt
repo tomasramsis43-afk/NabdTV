@@ -195,7 +195,7 @@ fun BoxScope.VodOverlay(
             .padding(horizontal = pad, vertical = if (dev.tv) 20.dp else 10.dp)
     ) {
         Text(title, fontSize = if (dev.tv) 20.sp else 16.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
-        if (!subtitle.isNullOrBlank()) Text(subtitle, fontSize = 11.sp, color = Color(0x99FFFFFF), maxLines = 1)
+        if (!subtitle.isNullOrBlank()) Text(subtitle, fontSize = 12.sp, color = Color(0x99FFFFFF), maxLines = 1)
         Spacer(Modifier.height(6.dp))
         if (ui.duration > 0) {
             PlayerTimeline(

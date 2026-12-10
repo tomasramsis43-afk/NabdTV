@@ -1,5 +1,8 @@
 package com.nabd.tv
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
 import androidx.annotation.StringRes
 
 import androidx.activity.compose.BackHandler
@@ -293,24 +296,36 @@ private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** One option row; focused rows get a soft accent wash instead of a heavy container border. */
+/**
+ * One option row. Focus is shown by an accent wash plus an accent outline, so it stays obvious from the sofa.
+ * [checked] turns the row into an on/off switch (drawn as a switch and announced as one by screen readers).
+ */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun Row2(
     label: String,
     value: String = "",
     enabled: Boolean = true,
+    checked: Boolean? = null,
     onClick: (() -> Unit)? = null
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(10.dp)
+    val showFocus = focused && onClick != null
     Row(
         Modifier.fillMaxWidth()
             .padding(horizontal = 6.dp, vertical = 1.dp)
             .clip(shape)
-            .background(if (focused && onClick != null) Accent.copy(alpha = 0.10f) else Color.Transparent)
+            .background(if (showFocus) Accent.copy(alpha = 0.12f) else Color.Transparent)
+            .border(2.dp, if (showFocus) Accent.copy(alpha = 0.85f) else Color.Transparent, shape)
             .onFocusChanged { focused = it.isFocused }
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .then(
+                if (onClick == null) Modifier
+                else if (checked != null) Modifier
+                    .semantics { toggleableState = androidx.compose.ui.state.ToggleableState(checked) }
+                    .clickable(enabled = enabled, role = Role.Switch, onClick = onClick)
+                else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            )
             .padding(horizontal = 10.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -318,7 +333,10 @@ private fun Row2(
             label, fontSize = 14.sp, lineHeight = 18.sp,
             color = if (enabled) Ink else TextMuted, modifier = Modifier.weight(1f)
         )
-        if (value.isNotEmpty()) {
+        if (checked != null) {
+            Spacer(Modifier.width(12.dp))
+            SwitchPill(checked, enabled)
+        } else if (value.isNotEmpty()) {
             Spacer(Modifier.width(12.dp))
             Text(
                 value, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
@@ -328,16 +346,33 @@ private fun Row2(
     }
 }
 
+/** A small on/off switch (visual only; the whole row is the control). */
+@Composable
+private fun SwitchPill(on: Boolean, enabled: Boolean) {
+    val t by animateFloatAsState(if (on) 1f else 0f, tween(140), label = "switch")
+    val track = if (on) AccentFill else SurfHigh
+    Box(
+        Modifier.size(width = 40.dp, height = 22.dp).clip(RoundedCornerShape(11.dp))
+            .background(if (enabled) track else track.copy(alpha = 0.4f))
+            .border(1.dp, if (on) Color.Transparent else GlassBorder, RoundedCornerShape(11.dp))
+            .padding(3.dp)
+    ) {
+        // Knob slides with the reading direction (start = off, end = on).
+        Box(Modifier.fillMaxHeight().aspectRatio(1f).align(androidx.compose.ui.BiasAlignment(-1f + 2f * t, 0f))
+            .clip(RoundedCornerShape(8.dp)).background(if (on) Color.White else TextSecondary))
+    }
+}
+
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun Toggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) =
-    Row2(label, if (on) S(R.string.a_a41566d2) else S(R.string.a_bafc4458)) { onChange(!on) }
+    Row2(label, checked = on) { onChange(!on) }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun Note(text: String) {
     Text(
-        text, fontSize = 11.5.sp, lineHeight = 17.sp, color = TextMuted,
+        text, fontSize = 12.sp, lineHeight = 17.sp, color = TextMuted,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp)
     )
 }
@@ -538,12 +573,21 @@ private fun AccountPage(vm: AppViewModel, s: Store, upd: (() -> Unit) -> Unit) {
         val act = gctx as? android.app.Activity
         if (gUser == null) {
             Row2(S(R.string.gauth_sign_in), enabled = act != null) {
-                gscope.launch { if (vm.signInWithGoogleAndSync(act!!)) gUser = GoogleAuth.user() }
+                act?.let { a -> gscope.launch { if (vm.signInWithGoogleAndSync(a)) gUser = GoogleAuth.user() } }
             }
         } else {
             Row2(gUser?.displayName ?: "Google", gUser?.email ?: "")
+            val busy = vm.syncBusy          // read first: a finished sync (or a new passphrase) re-draws these rows
+            if (CloudSources.hasPassphrase(vm.repo)) {
+                Row2(if (busy) S(R.string.sync_running) else S(R.string.sync_now), S(R.string.sync_e2e)) {
+                    if (!busy) gscope.launch { vm.syncAccount() }
+                }
+                Row2(S(R.string.sync_pass_change)) { vm.askSyncPassphrase(change = true) }
+            } else {
+                Row2(S(R.string.sync_pass_title), S(R.string.sync_pass_needed)) { vm.askSyncPassphrase() }
+            }
             Row2(S(R.string.gauth_sign_out), enabled = act != null) {
-                gscope.launch { GoogleAuth.signOut(act!!); gUser = null }
+                act?.let { a -> gscope.launch { vm.signOutGoogle(a); gUser = null } }
             }
         }
     }

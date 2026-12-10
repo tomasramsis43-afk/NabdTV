@@ -1,5 +1,8 @@
 ﻿package com.nabd.tv
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -58,27 +61,35 @@ fun MBtn(
     filled: Boolean = true,
     modifier: Modifier = Modifier,
     tint: Color = AccentFill,
+    icon: Ic? = null,
+    description: String? = null,
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(Radius.small)
-    val pad = PaddingValues(horizontal = 18.dp, vertical = 0.dp)
+    val pad = PaddingValues(horizontal = if (text.isEmpty() && icon != null) 14.dp else 18.dp, vertical = 0.dp)
     var focused by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (focused) 1.05f else 1f, tween(130), label = "btnZoom")
     val m = modifier.heightIn(min = LocalDevice.current.control).scale(sc).onFocusChanged { focused = it.isFocused }
+        .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
+    @Composable fun label(color: Color) {
+        if (icon != null) NIcon(icon, color, 20.dp)
+        if (icon != null && text.isNotEmpty()) Spacer(Modifier.width(8.dp))
+        if (text.isNotEmpty()) androidx.compose.material3.Text(text, maxLines = 1, fontWeight = if (color == OnAccent) FontWeight.SemiBold else null, color = color)
+    }
     // A white ring is the one thing that always reads at TV distance, whatever the tint underneath.
     val ring = if (focused) BorderStroke(2.dp, Color.White) else null
     if (filled) Button(
         onClick = onClick, modifier = m, shape = shape, contentPadding = pad,
         border = ring,
         colors = ButtonDefaults.buttonColors(containerColor = tint, contentColor = OnAccent)
-    ) { androidx.compose.material3.Text(text, maxLines = 1, fontWeight = FontWeight.SemiBold) }
+    ) { label(OnAccent) }
     else OutlinedButton(
         onClick = onClick, modifier = m, shape = shape, contentPadding = pad,
         border = ring ?: BorderStroke(1.dp, if (tint == AccentFill) Hairline else tint.copy(alpha = 0.45f)),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (focused) Color(0x2EFFFFFF) else GlassFill, contentColor = Ink
         )
-    ) { androidx.compose.material3.Text(text, maxLines = 1, color = Ink) }
+    ) { label(Ink) }
 }
 
 /** Round glass icon button (header actions). */
@@ -176,7 +187,9 @@ fun Focusable(
             .then(if (focused) Modifier.softShadow(shape, 14.dp) else Modifier)
             .glass(shape, focused = focused, selected = selected)
             .remoteLongPress(onLongClick)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            // Screen readers (TalkBack) announce it as a button and say whether it is the selected tab / item.
+            .semantics { this.selected = selected }
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = Role.Button),
         content = content
     )
 }
@@ -484,5 +497,34 @@ fun Modifier.colorKeys(vm: AppViewModel, ch: Channel): Modifier = onPreviewKeyEv
         android.view.KeyEvent.KEYCODE_PROG_YELLOW -> { vm.hideChannel(ch); true }
         android.view.KeyEvent.KEYCODE_PROG_BLUE -> if (vod) { vm.openDetail(ch); true } else false
         else -> false
+    }
+}
+
+/**
+ * Message for an empty screen, with the action(s) that get the viewer out of it.
+ * The first action takes the remote's focus, so a TV user can act with a single OK press.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+fun EmptyState(message: String, vararg actions: Pair<String, () -> Unit>) {
+    val first = remember { FocusRequester() }
+    val tv = LocalDevice.current.tv
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            message, color = TextSecondary, fontSize = 16.sp, lineHeight = 22.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.widthIn(max = 460.dp)
+        )
+        if (actions.isNotEmpty()) {
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                actions.forEachIndexed { i, (label, act) ->
+                    MBtn(label, filled = i == 0, modifier = if (i == 0) Modifier.focusRequester(first) else Modifier, onClick = act)
+                }
+            }
+            LaunchedEffect(Unit) { if (tv) runCatching { first.requestFocus() } }
+        }
     }
 }
