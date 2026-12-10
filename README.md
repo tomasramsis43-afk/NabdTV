@@ -18,6 +18,10 @@ Architecture: `docs/ARCHITECTURE.md`.
 - Auto categorization + parental control (maturity level, PIN-locked / hidden categories).
 - Player: HLS / DASH / MP4 / TS, hardware decoding with fallback, audio + subtitle tracks, subtitle styling, aspect ratio, speed, next-episode.
 - Multi-view (2–4 channels), global search, channel number entry, custom groups, pinned categories.
+- Night mode for audio (even volume: loud scenes down, quiet dialogue up), in Settings → Audio and the player's audio menu.
+- Display frame-rate matching ("switch" mode): uses the stream's frame rate, or measures it from the shown frames when the stream has none (most live TS channels).
+- Android TV home screen: a "jolo · Favourites" row (Android 8+) with your favourite channels and what is on now; toggle in Settings → Appearance.
+- Baseline Profile: faster start-up on sideloaded installs. A precise profile can be recorded on an emulator with the "Baseline Profile" workflow (optional secret `PROFILE_M3U_URL` to cover the lists and player too).
 
 ## Remote
 OK = info / pause | Up/Down or CH+/CH- = zap | Right = favourite (live) / +10s | Menu or Info = player options | digits = channel number.

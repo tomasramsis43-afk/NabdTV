@@ -137,7 +137,9 @@ class PreferSoftwareCodecSelector : MediaCodecSelector {
 class NabdRenderersFactory(
     context: Context,
     decoder: DecoderMode,
-    private val delay: AudioDelayProcessor
+    private val delay: AudioDelayProcessor,
+    private val night: NightAudioProcessor,
+    private val pcmChain: Boolean
 ) : DefaultRenderersFactory(context) {
     init {
         setExtensionRendererMode(EXTENSION_RENDERER_MODE_OFF)
@@ -156,15 +158,21 @@ class NabdRenderersFactory(
             // Float output bypasses PCM audio processing; keep it disabled so the sync processor is active.
             .setEnableFloatOutput(false)
             .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParameters)
-        // Only apply the PCM delay processor when an actual audio delay is configured. With delay == 0
-        // (the default) we keep the stock sink so passthrough/offload audio (AC3, DTS, …) is not forced
+        // Only attach the PCM processors when an audio delay or night mode is configured. Otherwise
+        // we keep the stock sink so passthrough/offload audio (AC3, DTS, …) is not forced
         // through PCM processing, which can silence output on some TVs.
-        if (AudioDelayBus.ms != 0) {
-            builder.setAudioProcessors(arrayOf(delay))
+        if (pcmChain) {
+            builder.setAudioProcessors(arrayOf(delay, night))
         }
         return builder.build()
     }
 }
+
+/** Players whose audio sink carries the PCM processors (audio delay / night mode). */
+private val pcmPlayers: MutableSet<ExoPlayer> = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.WeakHashMap()))
+
+/** True when delay / night-mode changes take effect on this player without rebuilding it. */
+fun ExoPlayer.hasPcmChain(): Boolean = this in pcmPlayers
 
 /**
  * Builds the ExoPlayer used by the player screen and by multi-view.
@@ -200,8 +208,9 @@ fun buildPlayer(ctx: Context, store: Store, live: Boolean): ExoPlayer {
         .build()
 
     AudioDelayBus.ms = store.audioDelayMs
-    val delay = AudioDelayProcessor()
-    val renderers = NabdRenderersFactory(ctx, DecoderMode.of(store.decoderMode), delay)
+    NightAudioBus.on = store.nightAudio
+    val pcm = AudioDelayBus.ms != 0 || NightAudioBus.on
+    val renderers = NabdRenderersFactory(ctx, DecoderMode.of(store.decoderMode), AudioDelayProcessor(), NightAudioProcessor(), pcm)
 
     // IPTV transport streams often start on a recovery-point frame instead of a full keyframe and omit access-unit delimiters;
     // with the stock flags those channels show a black picture or take many seconds to start.
@@ -219,6 +228,7 @@ fun buildPlayer(ctx: Context, store: Store, live: Boolean): ExoPlayer {
         .setSeekBackIncrementMs(store.seekInterval * 1000L)
         .setSeekForwardIncrementMs(store.seekInterval * 1000L)
     val p = builder.build()
+    if (pcm) pcmPlayers.add(p)
     p.setWakeMode(C.WAKE_MODE_NETWORK)
     p.setAudioAttributes(
         androidx.media3.common.AudioAttributes.Builder()
@@ -242,28 +252,80 @@ fun buildPlayer(ctx: Context, store: Store, live: Boolean): ExoPlayer {
     return p
 }
 
+/** Pure frame-rate helpers (unit tested). */
+object FrameRates {
+    private val STANDARD = floatArrayOf(23.976f, 24f, 25f, 29.97f, 30f, 48f, 50f, 59.94f, 60f)
+
+    /** The closest standard rate within 1.5 % of [fps], or null for odd values (variable-rate or broken streams). */
+    fun snap(fps: Float): Float? = STANDARD.minByOrNull { abs(it - fps) }?.takeIf { abs(it - fps) / it < 0.015f }
+
+    /**
+     * Frame rate from consecutive presentation times (µs). The median spacing ignores the odd jump (seek, dropped
+     * frame, discontinuity between segments); spacings outside 10–100 ms are not video frames and are skipped.
+     */
+    fun estimate(ptsUs: LongArray, count: Int): Float? {
+        if (count < 3) return null
+        val d = (1 until count).map { ptsUs[it] - ptsUs[it - 1] }.filter { it in 10_000L..100_000L }.sorted()
+        if (d.size < count / 2) return null
+        return snap(1_000_000f / d[d.size / 2])
+    }
+
+    /**
+     * Index of the refresh rate in [rates] that is a clean multiple of [fps] (23.976 → 23.976/24/48 Hz, 25 → 50, 29.97 → 59.94 …):
+     * the lowest multiple wins, then the closest match. Null when none fits.
+     */
+    fun pickRate(rates: List<Float>, fps: Float): Int? {
+        if (fps <= 0f) return null
+        return rates.indices.mapNotNull { i ->
+            val ratio = rates[i] / fps
+            val n = Math.round(ratio)
+            if (n >= 1 && abs(ratio - n) < 0.02f) Triple(i, n, abs(ratio - n)) else null
+        }.minWithOrNull(compareBy<Triple<Int, Int, Float>>({ it.second }, { it.third }))?.first
+    }
+}
+
 /**
- * Frame-rate matching for TVs whose system "match content frame rate" is off: picks the display mode (same resolution)
- * whose refresh rate is a clean multiple of the video's frame rate (23.976 fps → 24/48 Hz, 25 → 50, 29.97 → 59.94 …).
+ * Measures the frame rate from the frames actually shown, for streams whose format does not carry one
+ * (most live MPEG-TS channels). [arm] starts a measurement; the result is posted once to the main thread.
  */
 @UnstableApi
-fun matchDisplayRefreshRate(act: android.app.Activity, player: ExoPlayer) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
-    val fps = player.videoFormat?.frameRate?.takeIf { it > 0f } ?: return
-    val display = (if (Build.VERSION.SDK_INT >= 30) act.display else legacyDisplay(act)) ?: return
+class FpsProbe(private val onFps: (Float) -> Unit) : androidx.media3.exoplayer.video.VideoFrameMetadataListener {
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val pts = LongArray(48)
+    @Volatile private var n = -1   // -1 = idle
+
+    fun arm() { n = 0 }
+    fun disarm() { n = -1 }
+
+    override fun onVideoFrameAboutToBeRendered(presentationTimeUs: Long, releaseTimeNs: Long, format: Format, mediaFormat: android.media.MediaFormat?) {
+        val i = n
+        if (i < 0) return
+        if (i > 0 && presentationTimeUs <= pts[i - 1]) { n = 0; return }   // jumped back (seek / new stream): start over
+        pts[i] = presentationTimeUs
+        if (i + 1 < pts.size) { n = i + 1; return }
+        n = -1
+        val fps = FrameRates.estimate(pts, pts.size) ?: return
+        main.post { onFps(fps) }
+    }
+}
+
+/**
+ * Frame-rate matching for TVs whose system "match content frame rate" is off: picks the display mode (same resolution)
+ * whose refresh rate is a clean multiple of the video's frame rate. [measuredFps] is used when the format has none.
+ * Returns the new refresh rate when the mode was changed, null otherwise.
+ */
+@UnstableApi
+fun matchDisplayRefreshRate(act: android.app.Activity, player: ExoPlayer, measuredFps: Float? = null): Float? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null
+    val fps = player.videoFormat?.frameRate?.takeIf { it > 0f } ?: measuredFps ?: return null
+    val display = (if (Build.VERSION.SDK_INT >= 30) act.display else legacyDisplay(act)) ?: return null
     val cur = display.mode
-    val best = display.supportedModes
-        .filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
-        .mapNotNull { m ->
-            val ratio = m.refreshRate / fps
-            val n = Math.round(ratio)
-            if (n >= 1 && abs(ratio - n) < 0.02f) Triple(m, n, abs(ratio - n)) else null
-        }
-        .minWithOrNull(compareBy<Triple<android.view.Display.Mode, Int, Float>>({ it.second }, { it.third }))
-        ?.first ?: return
-    if (best.modeId == cur.modeId) return
+    val modes = display.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+    val best = FrameRates.pickRate(modes.map { it.refreshRate }, fps)?.let { modes[it] } ?: return null
+    if (best.modeId == cur.modeId) return null
     val w = act.window
     w.attributes = w.attributes.also { it.preferredDisplayModeId = best.modeId }
+    return best.refreshRate
 }
 
 /** Gives the display mode back to the system (called when the player closes). */
@@ -425,5 +487,6 @@ fun playbackStats(p: ExoPlayer): String {
         append(S(R.string.x_st_buffer, p.totalBufferedDuration / 1000, S(if (p.isPlaying) R.string.x_playing else R.string.x_paused), p.playbackParameters.speed))
         append(S(R.string.x_st_frames, decoded, dropped))
         if (Build.VERSION.SDK_INT >= 29) append(S(R.string.x_st_live, if (p.isCurrentMediaItemLive) S(R.string.x_live_word) else "VOD", AudioDelayBus.ms))
+        if (NightAudioBus.on && p.hasPcmChain()) append("\n🌙 " + S(R.string.night_audio))
     }
 }

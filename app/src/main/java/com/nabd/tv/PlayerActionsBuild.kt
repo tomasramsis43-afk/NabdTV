@@ -15,6 +15,18 @@ import kotlin.math.roundToInt
 
 /** The table of player actions (what every button, gesture and key calls). Built once per player / title. */
 internal fun PlayerCore.buildActions(subPicker: ActivityResultLauncher<Array<String>>): PlayerActions {
+    // Rebuilds the engine at the same position (decoder change, or an audio processor that the current sink lacks).
+    val recreate: () -> Unit = {
+        pendingAt = player.currentPosition
+        pendingPlay = player.playWhenReady
+        runCatching {
+            player.playWhenReady = false
+            player.stop()
+        }
+        ui.status = S(R.string.a_f0a1bbc7)
+        epoch++
+        ui.ping++
+    }
     return PlayerActions(
             togglePlay = { player.playWhenReady = !player.playWhenReady; ui.ping++ },
             play = { player.playWhenReady = true; ui.ping++ },
@@ -154,6 +166,8 @@ internal fun PlayerCore.buildActions(subPicker: ActivityResultLauncher<Array<Str
                 AudioDelayBus.ms = store.audioDelayMs
                 ui.settingsRev++
                 hud("🔊 ${store.audioDelayMs} ms")
+                // Same as night mode: a delay set while the sink has no PCM chain would otherwise wait for the next start.
+                if (store.audioDelayMs != 0 && !player.hasPcmChain()) recreate()
             },
             adjustBrightness = { delta ->
                 applyBrightness(ui.brightness + delta)
@@ -191,17 +205,15 @@ internal fun PlayerCore.buildActions(subPicker: ActivityResultLauncher<Array<Str
                 hud(if (am.isStreamMute(AudioManager.STREAM_MUSIC)) "🔇" else "🔊")
             },
             toggleAudioBoost = { store.audioBoost = !store.audioBoost; ui.settingsRev++; hud(if (store.audioBoost) "🔊 +8 dB" else "🔊") },
-            recreatePlayer = {
-                pendingAt = player.currentPosition
-                pendingPlay = player.playWhenReady
-                runCatching {
-                    player.playWhenReady = false
-                    player.stop()
-                }
-                ui.status = S(R.string.a_f0a1bbc7)
-                epoch++
-                ui.ping++
+            toggleNightAudio = {
+                store.nightAudio = !store.nightAudio
+                NightAudioBus.on = store.nightAudio
+                ui.settingsRev++
+                hud(if (store.nightAudio) "🌙 " + S(R.string.night_audio) else "🔊 " + S(R.string.night_audio_off))
+                // The processor is only in the audio sink when it was needed at start-up: add it now by rebuilding the engine.
+                if (store.nightAudio && !player.hasPcmChain()) recreate()
             },
+            recreatePlayer = recreate,
             retry = {
                 retries = 0; altUsed = false
                 ui.error = null; ui.errorDetail = ""; ui.status = STATUS_LOADING

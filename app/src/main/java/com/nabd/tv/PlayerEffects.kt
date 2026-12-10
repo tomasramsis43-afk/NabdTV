@@ -127,11 +127,27 @@ internal fun PlayerCore.InitialEffects() {
 internal fun PlayerCore.EngineEffects() {
     DisposableEffect(player) {
         val retryHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        // Display-mode matching: from the format's frame rate, or measured from the shown frames when the stream has none.
+        val applyAfr = { measured: Float? ->
+            act?.let { a ->
+                runCatching { matchDisplayRefreshRate(a, player, measured) }.getOrNull()?.let { hz ->
+                    hud(S(R.string.afr_switched, String.format(java.util.Locale.US, "%.2f", hz).trimEnd('0').trimEnd('.')))
+                }
+            }
+        }
+        val fpsProbe = FpsProbe { fps -> if (store.afrMode == "switch") applyAfr(fps) }
+        player.setVideoFrameMetadataListener(fpsProbe)
         val listener = object : Player.Listener {
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) = refreshTracks()
 
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                if (store.afrMode == "switch") fpsProbe.arm() else fpsProbe.disarm()   // new stream: measure again
+            }
+
             override fun onVideoSizeChanged(size: VideoSize) {
-                if (store.afrMode == "switch") act?.let { runCatching { matchDisplayRefreshRate(it, player) } }
+                if (store.afrMode == "switch" && size.width > 0) {
+                    if ((player.videoFormat?.frameRate ?: -1f) > 0f) { fpsProbe.disarm(); applyAfr(null) } else fpsProbe.arm()
+                }
                 ui.videoW = size.width
                 ui.videoH = size.height
                 ui.videoAr = if (size.height > 0) size.width * size.pixelWidthHeightRatio / size.height else 0f
@@ -246,7 +262,10 @@ internal fun PlayerCore.EngineEffects() {
             }
         }
         player.addListener(listener)
-        onDispose { retryHandler.removeCallbacksAndMessages(null); stallHandler.removeCallbacksAndMessages(null); player.removeListener(listener) }
+        onDispose {
+            retryHandler.removeCallbacksAndMessages(null); stallHandler.removeCallbacksAndMessages(null); player.removeListener(listener)
+            fpsProbe.disarm(); runCatching { player.clearVideoFrameMetadataListener(fpsProbe) }
+        }
     }
 
     // Each engine rebuild creates a new ExoPlayer; the old one must be released (audio focus, decoder, network).

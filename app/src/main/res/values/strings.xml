@@ -849,4 +849,11 @@
     <string name="pc_aspect">أبعاد الصورة</string>
     <string name="pc_speed">سرعة التشغيل</string>
     <string name="hint_user">مثال: ahmed123</string>
+    <string name="night_audio">الوضع الليلي للصوت</string>
+    <string name="night_audio_off">الوضع الليلي متوقف</string>
+    <string name="night_audio_hint">يخفض الأصوات العالية ويرفع الحوار الهادئ</string>
+    <string name="home_channel">قناة jolo على الشاشة الرئيسية</string>
+    <string name="home_channel_name">jolo · المفضلة</string>
+    <string name="home_channel_until">الآن: %1$s · حتى %2$s</string>
+    <string name="afr_switched">الشاشة: %1$s Hz</string>
 </resources>
