@@ -81,7 +81,7 @@ object AutoUpdate {
     }
 }
 
-/** Polls the repo every ~6 hours while the device is online (GitHub's unauthenticated API allows 60 requests per hour per IP). */
+/** Asks the update service (Render proxy in front of GitHub Releases, see [Updater]) every ~6 hours while the device is online. */
 class UpdateWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
     override suspend fun doWork(): Result = try {
         AutoUpdate.run(applicationContext, Net.client(15, 60))

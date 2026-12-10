@@ -66,7 +66,7 @@ private fun SetupField(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) Text(hint, color = TextSecondary.copy(alpha = 0.65f), fontSize = 15.sp, maxLines = 1)
+                    if (value.isEmpty()) Text(hint, color = TextMuted, fontSize = 15.sp, maxLines = 1)
                     BasicTextField(
                         value = value, onValueChange = onChange, singleLine = true,
                         textStyle = TextStyle(color = Ink, fontSize = 15.sp, textDirection = TextDirection.Ltr),
@@ -103,14 +103,16 @@ fun SetupScreen(vm: AppViewModel) {
     val firstFocus = remember { FocusRequester() }
     val gscope = androidx.compose.runtime.rememberCoroutineScope()
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    fun toast(m: String) = android.widget.Toast.makeText(ctx, m, android.widget.Toast.LENGTH_LONG).show()
+    // Missing fields are explained inside the form (a toast is easy to miss on a TV and vanishes before it is read).
+    var formError by remember { mutableStateOf<String?>(null) }
     fun submit() {
         if (vm.loading) return
+        formError = null
         if (m3u) {
-            if (url.isNotBlank()) vm.setUrl(url) else toast(S(R.string.a_c56dfeff))
+            if (url.isNotBlank()) vm.setUrl(url.trim()) else formError = S(R.string.a_c56dfeff)
         } else {
-            if (host.isNotBlank() && user.isNotBlank() && pass.isNotBlank()) vm.setXtream(host, user, pass)
-            else toast(S(R.string.a_ec479973))
+            if (host.isNotBlank() && user.isNotBlank() && pass.isNotBlank()) vm.setXtream(host.trim(), user.trim(), pass)
+            else formError = S(R.string.a_ec479973)
         }
     }
     LaunchedEffect(Unit) { if (d.tv) runCatching { firstFocus.requestFocus() } }
@@ -180,14 +182,14 @@ fun SetupScreen(vm: AppViewModel) {
                 Spacer(Modifier.height(18.dp))
 
                 if (m3u) {
-                    SetupField(S(R.string.a_55bf799f), url, { url = it }, "http://.../playlist.m3u",
+                    SetupField(S(R.string.a_55bf799f), url, { url = it; formError = null }, "http://.../playlist.m3u",
                         keyboard = KeyboardType.Uri, ime = ImeAction.Done, onDone = ::submit)
                 } else {
-                    SetupField(S(R.string.a_7dbbd516), host, { host = it }, "http://server:port", keyboard = KeyboardType.Uri)
+                    SetupField(S(R.string.a_7dbbd516), host, { host = it; formError = null }, "http://server:port", keyboard = KeyboardType.Uri)
                     Spacer(Modifier.height(12.dp))
-                    SetupField(S(R.string.a_794f68a2), user, { user = it }, "Username")
+                    SetupField(S(R.string.a_794f68a2), user, { user = it; formError = null }, "username")
                     Spacer(Modifier.height(12.dp))
-                    SetupField(S(R.string.a_7ba22cf7), pass, { pass = it }, "Password", password = true, ime = ImeAction.Done, onDone = ::submit)
+                    SetupField(S(R.string.a_7ba22cf7), pass, { pass = it; formError = null }, "••••••••", password = true, ime = ImeAction.Done, onDone = ::submit)
                 }
 
                 /* status */
@@ -199,7 +201,7 @@ fun SetupScreen(vm: AppViewModel) {
                         Text(S(R.string.a_13b44d24), color = Accent, fontSize = 13.sp)
                     }
                 }
-                vm.error?.let { e ->
+                (formError ?: vm.error)?.let { e ->
                     Spacer(Modifier.height(14.dp))
                     val es = RoundedCornerShape(Radius.small)
                     Text(

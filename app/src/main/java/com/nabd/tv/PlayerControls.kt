@@ -231,7 +231,7 @@ fun PlayerButton(
                 },
                 shape
             )
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = if (big) 22.dp else 14.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -267,7 +267,7 @@ fun PlayerRoundButton(
             .clip(CircleShape)
             .background(if (active) AccentFill else if (focused) Color(0xFF2A2F55) else Color(0xAA151824))
             .border(if (focused) 3.dp else 1.dp, if (focused) Color.White else OverlayLine, CircleShape)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(

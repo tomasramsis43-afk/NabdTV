@@ -1,5 +1,8 @@
 ﻿package com.nabd.tv
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -176,7 +179,9 @@ fun Focusable(
             .then(if (focused) Modifier.softShadow(shape, 14.dp) else Modifier)
             .glass(shape, focused = focused, selected = selected)
             .remoteLongPress(onLongClick)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            // Screen readers (TalkBack) announce it as a button and say whether it is the selected tab / item.
+            .semantics { this.selected = selected }
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = Role.Button),
         content = content
     )
 }
