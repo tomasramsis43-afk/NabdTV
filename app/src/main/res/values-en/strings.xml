@@ -806,4 +806,16 @@
     <string name="gauth_sign_out">Sign out</string>
     <string name="gauth_failed">Google sign-in failed</string>
     <string name="player_back_again">Press Back again to exit the player</string>
+    <string name="sync_pass_title">Sync passphrase</string>
+    <string name="sync_pass_change">Change sync passphrase</string>
+    <string name="sync_pass_hint">Your providers (addresses, user names and passwords) are encrypted on this device before they are uploaded; nobody else can read them. Use the same passphrase on all your devices. At least %1$d characters. It cannot be recovered if you forget it.</string>
+    <string name="sync_pass_short">Too short: at least %1$d characters</string>
+    <string name="sync_pass_needed">Needed to turn on sync</string>
+    <string name="sync_pass_changed">Passphrase changed and providers re-encrypted</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_running">Syncing…</string>
+    <string name="sync_e2e">End-to-end encrypted</string>
+    <string name="sync_done">Synced: %1$d providers</string>
+    <string name="sync_wrong_pass">That passphrase does not match the account. Enter the one you used on your other device</string>
+    <string name="sync_failed">Sync failed. Check the connection and try again</string>
 </resources>

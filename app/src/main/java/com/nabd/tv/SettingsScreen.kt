@@ -538,12 +538,21 @@ private fun AccountPage(vm: AppViewModel, s: Store, upd: (() -> Unit) -> Unit) {
         val act = gctx as? android.app.Activity
         if (gUser == null) {
             Row2(S(R.string.gauth_sign_in), enabled = act != null) {
-                gscope.launch { if (vm.signInWithGoogleAndSync(act!!)) gUser = GoogleAuth.user() }
+                act?.let { a -> gscope.launch { if (vm.signInWithGoogleAndSync(a)) gUser = GoogleAuth.user() } }
             }
         } else {
             Row2(gUser?.displayName ?: "Google", gUser?.email ?: "")
+            val busy = vm.syncBusy          // read first: a finished sync (or a new passphrase) re-draws these rows
+            if (CloudSources.hasPassphrase(vm.repo)) {
+                Row2(if (busy) S(R.string.sync_running) else S(R.string.sync_now), S(R.string.sync_e2e)) {
+                    if (!busy) gscope.launch { vm.syncAccount() }
+                }
+                Row2(S(R.string.sync_pass_change)) { vm.askSyncPassphrase(change = true) }
+            } else {
+                Row2(S(R.string.sync_pass_title), S(R.string.sync_pass_needed)) { vm.askSyncPassphrase() }
+            }
             Row2(S(R.string.gauth_sign_out), enabled = act != null) {
-                gscope.launch { GoogleAuth.signOut(act!!); gUser = null }
+                act?.let { a -> gscope.launch { vm.signOutGoogle(a); gUser = null } }
             }
         }
     }

@@ -37,14 +37,15 @@ fun Repo.savedSources(): List<SavedSource> {
         val a = org.json.JSONArray(raw)
         (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
-            SavedSource(o.getString("id"), o.getString("name"), o.getString("kind"), o.getString("a"), o.optString("user"), o.optString("pass"), o.optString("icon"), o.optInt("color", 0))
+            SavedSource(o.getString("id"), o.getString("name"), o.getString("kind"), o.getString("a"), o.optString("user"), o.optString("pass"), o.optString("icon"), o.optInt("color", 0), o.optLong("t", 0L))
         }
     }.getOrDefault(emptyList())
 }
 
-private fun Repo.writeSources(list: List<SavedSource>) {
+/** Replaces the whole saved list (encrypted with the device key). Used by the account sync after a merge. */
+internal fun Repo.writeSources(list: List<SavedSource>) {
     val a = org.json.JSONArray()
-    list.forEach { a.put(org.json.JSONObject().put("id", it.id).put("name", it.name).put("kind", it.kind).put("a", it.address).put("user", it.user).put("pass", it.pass).put("icon", it.icon).put("color", it.color)) }
+    list.forEach { a.put(org.json.JSONObject().put("id", it.id).put("name", it.name).put("kind", it.kind).put("a", it.address).put("user", it.user).put("pass", it.pass).put("icon", it.icon).put("color", it.color).put("t", it.updatedAt)) }
     val e = Secret.encOrNull(a.toString()) ?: run { Diag.note("RepoSources.writeSources", Secret.SecretException("encrypt failed")); return }
     prefs.edit().putString("sources", e).apply()
 }
@@ -55,24 +56,44 @@ fun Repo.rememberSource(kind: String, address: String, user: String = "", pass: 
     val host = runCatching { java.net.URI(address).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: address.take(40)
     val id = sourceId(kind, address, user)
     val old = savedSources().firstOrNull { it.id == id }
-    val src = SavedSource(id, old?.name ?: if (kind == "xtream" && user.isNotBlank()) "$host · $user" else host, kind, address, user, pass, old?.icon ?: "", old?.color ?: 0)
+    // Only a real change (new source, new password) counts as an edit; a plain re-login must not beat a rename made on another device.
+    val changed = old == null || old.pass != pass
+    val src = SavedSource(
+        id, old?.name ?: if (kind == "xtream" && user.isNotBlank()) "$host · $user" else host, kind, address, user, pass,
+        old?.icon ?: "", old?.color ?: 0, if (changed) System.currentTimeMillis() else old?.updatedAt ?: 0L
+    )
     writeSources(listOf(src) + savedSources().filter { it.id != src.id })
-    if (GoogleAuth.user() != null) CloudSources.pushLater(this)
+    unforgetSource(id)
+    if (changed) CloudSources.pushLater(this)
 }
 
-/** Saves a source that came from the Google account (keeps its name, icon and colour); a source already saved is left alone. */
-fun Repo.importSource(s: SavedSource) {
-    if (savedSources().any { it.id == s.id }) return
-    writeSources(savedSources() + s)
+/* Sources deleted on this device, so the account sync removes them there too instead of bringing them back. */
+private const val GONE = "sources_gone"
+
+internal fun Repo.deletedSourceIds(): Set<String> = prefs.getStringSet(GONE, emptySet()).orEmpty().toSet()
+
+internal fun Repo.clearDeletedSourceIds(ids: Set<String>) {
+    if (ids.isEmpty()) return
+    prefs.edit().putStringSet(GONE, deletedSourceIds() - ids).apply()
+}
+
+private fun Repo.unforgetSource(id: String) {
+    if (id in deletedSourceIds()) prefs.edit().putStringSet(GONE, deletedSourceIds() - id).apply()
 }
 
 /** Renames a provider and sets its icon / colour (the order of the list is kept). A blank [name] keeps the current one. */
-fun Repo.editSource(id: String, name: String, icon: String, color: Int) =
-    writeSources(savedSources().map { if (it.id == id) it.copy(name = name.trim().ifEmpty { it.name }, icon = icon, color = color.coerceIn(0, SOURCE_DOTS.size - 1)) else it })
+fun Repo.editSource(id: String, name: String, icon: String, color: Int) {
+    val now = System.currentTimeMillis()
+    writeSources(savedSources().map {
+        if (it.id == id) it.copy(name = name.trim().ifEmpty { it.name }, icon = icon, color = color.coerceIn(0, SOURCE_DOTS.size - 1), updatedAt = now) else it
+    })
+    CloudSources.pushLater(this)
+}
 
 fun Repo.forgetSource(id: String) {
     writeSources(savedSources().filter { it.id != id }); store.dropSourceData(id)
-    if (GoogleAuth.user() != null) CloudSources.deleteLater(id)
+    prefs.edit().putStringSet(GONE, deletedSourceIds() + id).apply()
+    CloudSources.pushLater(this)
 }
 
 /** The login currently in use as a saved source (older installs never saved theirs). */

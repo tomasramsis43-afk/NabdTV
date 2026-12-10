@@ -39,12 +39,21 @@ fun Overlays(vm: AppViewModel) {
     vm.prompt?.let { pr ->
         var text by remember(pr) { mutableStateOf(pr.initial) }
         GlassDialog(pr.title, onDismiss = { vm.prompt = null }) {
+            pr.hint?.let {
+                Text(it, color = Ink.copy(alpha = 0.75f), fontSize = 13.sp, modifier = Modifier.widthIn(max = 420.dp))
+                Spacer(Modifier.height(10.dp))
+            }
             OutlinedTextField(
                 value = text, onValueChange = { text = it }, singleLine = true,
-                visualTransformation = if (pr.secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None
+                visualTransformation = if (pr.secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+                keyboardOptions = if (pr.secret) androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password)
+                else androidx.compose.foundation.text.KeyboardOptions.Default
             )
             Spacer(Modifier.height(10.dp))
-            MBtn(tr(R.string.dlg_save)) { vm.prompt = null; pr.onOk(text) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                MBtn(tr(R.string.dlg_save)) { vm.prompt = null; pr.onOk(text) }
+                MBtn(tr(R.string.dlg_cancel), filled = false) { vm.prompt = null }
+            }
         }
     }
 }

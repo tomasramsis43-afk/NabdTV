@@ -29,7 +29,8 @@ const val GROUP_CUSTOM = "◆ "
 
 class PinRequest(val title: String, val onOk: () -> Unit)
 class MenuRequest(val title: String, val items: List<Pair<String, () -> Unit>>)
-class PromptRequest(val title: String, val initial: String, val secret: Boolean = false, val onOk: (String) -> Unit)
+/** A one-line text question. [hint] is an optional explanation shown under the title. */
+class PromptRequest(val title: String, val initial: String, val secret: Boolean = false, val hint: String? = null, val onOk: (String) -> Unit)
 
 fun kindOf(c: Channel): Kind = when {
     c.url.startsWith("series:") || c.url.contains("/series/") -> Kind.Series
@@ -115,6 +116,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var menu by mutableStateOf<MenuRequest?>(null)
     var titleMenu by mutableStateOf<Channel?>(null)   // long press on a movie / series card
     var prompt by mutableStateOf<PromptRequest?>(null)
+    /** An account sync is running (Settings shows it on the "Sync now" row). */
+    var syncBusy by mutableStateOf(false)
 
     /* ───────── content ───────── */
     var all by mutableStateOf<List<Channel>>(emptyList()); internal set

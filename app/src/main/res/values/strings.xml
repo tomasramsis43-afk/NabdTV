@@ -806,4 +806,16 @@
     <string name="gauth_sign_out">تسجيل الخروج</string>
     <string name="gauth_failed">تعذّر تسجيل الدخول بجوجل</string>
     <string name="player_back_again">اضغط رجوع مرة أخرى للخروج من المشغّل</string>
+    <string name="sync_pass_title">عبارة مرور المزامنة</string>
+    <string name="sync_pass_change">تغيير عبارة مرور المزامنة</string>
+    <string name="sync_pass_hint">تُشفَّر مصادرك (العناوين وأسماء المستخدمين وكلمات المرور) على هذا الجهاز قبل رفعها، ولا يقدر أحد غيرك على قراءتها. استخدم العبارة نفسها على كل أجهزتك. %1$d أحرف على الأقل، ولا يمكن استرجاعها إذا نسيتها.</string>
+    <string name="sync_pass_short">العبارة قصيرة: %1$d أحرف على الأقل</string>
+    <string name="sync_pass_needed">مطلوبة لتشغيل المزامنة</string>
+    <string name="sync_pass_changed">تم تغيير عبارة المرور وإعادة تشفير المصادر</string>
+    <string name="sync_now">مزامنة الآن</string>
+    <string name="sync_running">جارٍ المزامنة…</string>
+    <string name="sync_e2e">مشفّرة من طرف إلى طرف</string>
+    <string name="sync_done">تمت المزامنة: %1$d مصدر</string>
+    <string name="sync_wrong_pass">عبارة المرور لا تطابق بيانات الحساب. أدخل العبارة التي استخدمتها على جهازك الآخر</string>
+    <string name="sync_failed">تعذّرت المزامنة. تحقق من الاتصال وحاول مرة أخرى</string>
 </resources>
