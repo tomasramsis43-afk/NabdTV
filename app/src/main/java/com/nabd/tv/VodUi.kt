@@ -46,7 +46,7 @@ fun fmtTime(ms: Long): String {
 }
 
 /** Flat line icons for the movie / series player (24-unit grid, round strokes). */
-enum class VIc { Play, Pause, Prev, Next, Back10, Fwd10, Subs, Episodes, Settings, Back, Lock, Pip, Channels }
+enum class VIc { Play, Pause, Prev, Next, Back10, Fwd10, Subs, Episodes, Settings, Back, Lock, Pip, Channels, Star, StarFilled }
 
 private fun DrawScope.drawVIc(ic: VIc, c: Color, rtl: Boolean) {
     val u = size.minDimension / 24f
@@ -96,6 +96,20 @@ private fun DrawScope.drawVIc(ic: VIc, c: Color, rtl: Boolean) {
         VIc.Pip -> {
             drawRoundRect(c, p(3f, 5f), Size(18f * u, 14f * u), CornerRadius(3f * u), style = st)
             drawRoundRect(c, p(12f, 11.5f), Size(6.5f * u, 4.5f * u), CornerRadius(1.2f * u))
+        }
+        VIc.Star, VIc.StarFilled -> {
+            // Five-pointed star: outline = not a favourite, filled = favourite.
+            val star = Path().apply {
+                for (k in 0 until 10) {
+                    val r = if (k % 2 == 0) 9.5f else 4.2f
+                    val a = Math.toRadians(-90.0 + k * 36.0)
+                    val x = (12f + r * kotlin.math.cos(a).toFloat()) * u
+                    val y = (12.6f + r * kotlin.math.sin(a).toFloat()) * u
+                    if (k == 0) moveTo(x, y) else lineTo(x, y)
+                }
+                close()
+            }
+            if (ic == VIc.StarFilled) drawPath(star, Color(0xFFFFC94D)) else drawPath(star, c, style = st)
         }
     }
 }
@@ -245,7 +259,8 @@ fun BoxScope.LiveOverlay(
     timelineFocus: FocusRequester, playFocus: FocusRequester,
     onBack: () -> Unit, onToggle: () -> Unit, onSeekBy: (Long) -> Unit, onSeekTo: (Long) -> Unit,
     onRewind: () -> Unit, onLiveEdge: () -> Unit, onChannels: () -> Unit, onSubs: () -> Unit,
-    onSettings: () -> Unit, onPip: () -> Unit, onLock: () -> Unit, onInteract: () -> Unit
+    onSettings: () -> Unit, onPip: () -> Unit, onLock: () -> Unit, onInteract: () -> Unit,
+    isFav: Boolean = false, onFav: () -> Unit = {}
 ) {
     val dev = LocalDevice.current
     val narrow = dev.widthDp < 600
@@ -313,6 +328,7 @@ fun BoxScope.LiveOverlay(
         }
         val options: @Composable () -> Unit = {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
+                CaptionBtn(if (isFav) VIc.StarFilled else VIc.Star, tr(if (isFav) R.string.cap_fav_remove else R.string.cap_fav_add), side, onInteract, onFav)
                 CaptionBtn(VIc.Channels, tr(R.string.cap_channels), side, onInteract, onChannels)
                 CaptionBtn(VIc.Subs, tr(R.string.cap_subs_audio), side, onInteract, onSubs)
                 CaptionBtn(VIc.Settings, tr(R.string.cap_settings), side, onInteract, onSettings)

@@ -866,6 +866,11 @@
     <string name="home_status_err">Error: %1$s</string>
     <string name="home_status_none">Not created yet. Tap to refresh</string>
     <string name="home_status_note">If the status says "Shown" but there is no row, the home screen (e.g. Google TV) does not show app rows. On classic Android TV: bottom of the home screen → Customize channels → jolo</string>
+    <string name="live_reconnecting">Reconnecting to the channel…</string>
+    <string name="cap_fav_add">Favourite</string>
+    <string name="cap_fav_remove">Favourited</string>
+    <string name="cap_fav_added">Added to favourites</string>
+    <string name="cap_fav_removed">Removed from favourites</string>
     <string name="home_row_movies">jolo · New movies</string>
     <string name="home_row_series">jolo · New series</string>
     <string name="home_row_added">Added %1$s</string>

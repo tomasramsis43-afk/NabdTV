@@ -137,6 +137,28 @@ internal fun PlayerCore.EngineEffects() {
         }
         val fpsProbe = FpsProbe { fps -> if (store.afrMode == "switch") applyAfr(fps) }
         player.setVideoFrameMetadataListener(fpsProbe)
+        /**
+         * Live channels drop now and then (the provider closes the connection, a segment is missing, the server is busy for a
+         * moment). Instead of ending on a message, reopen the channel at the live edge: at once, then after 3, 6 and 12 seconds.
+         * The count starts again once the channel has played for 30 seconds. False when the attempts are used up.
+         */
+        fun reconnectLive(): Boolean {
+            if (!live) return false
+            val now = System.currentTimeMillis()
+            if (readySince > 0L && now - readySince > 30_000L) liveReconnects = 0
+            readySince = 0L
+            if (liveReconnects >= LIVE_RECONNECT_WAITS.size) return false
+            val wait = LIVE_RECONNECT_WAITS[liveReconnects]
+            liveReconnects++
+            ui.error = null
+            ui.status = S(R.string.live_reconnecting)
+            val forUrl = chUrl
+            retryHandler.postDelayed({
+                if (chUrl == forUrl) runCatching { player.seekToDefaultPosition(); player.prepare(); player.playWhenReady = true }
+            }, wait)
+            return true
+        }
+
         val listener = object : Player.Listener {
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) = refreshTracks()
 
@@ -196,7 +218,10 @@ internal fun PlayerCore.EngineEffects() {
                                 (error.cause?.message?.let { " · $it" } ?: "")
                             ui.status = ""
                         }
+                        // Live without another source: reconnect a few times (unless the provider refuses this link outright).
+                        val transient = code == null || code >= 500 || code == 408 || code == 429
                         if (live && vm.failover()) ui.status = S(R.string.a_fb546072)
+                        else if (live && transient && reconnectLive()) Unit
                         else if (!live && vm.tryVodFailover(showError)) ui.status = S(R.string.x_vod_failover)
                         else showError()
                     }
@@ -207,17 +232,21 @@ internal fun PlayerCore.EngineEffects() {
                 stallRef[0]?.let { stallHandler.removeCallbacks(it) }
                 if (state == Player.STATE_BUFFERING) {
                     // A link that neither plays nor fails: after 20 s at the start (30 s once it has played) switch to another source.
+                    // Live without another source: reopen the channel after 15 s instead of spinning for ever.
                     val r = Runnable {
-                        if (player.playbackState == Player.STATE_BUFFERING && ui.error == null && vm.hasFailoverCandidate())
-                            onPlayerError(PlaybackException("Stalled", null, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT))
+                        if (player.playbackState != Player.STATE_BUFFERING || ui.error != null) return@Runnable
+                        val stalled = PlaybackException("Stalled", null, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
+                        if (vm.hasFailoverCandidate()) onPlayerError(stalled)
+                        else if (live && !reconnectLive()) onPlayerError(stalled)
                     }
                     stallRef[0] = r
-                    stallHandler.postDelayed(r, if (everReady) 30_000L else 20_000L)
+                    stallHandler.postDelayed(r, if (live && !vm.hasFailoverCandidate()) 15_000L else if (everReady) 30_000L else 20_000L)
                 }
                 when (state) {
                     Player.STATE_BUFFERING -> ui.status = STATUS_LOADING
                     Player.STATE_READY -> {
                         everReady = true
+                        if (readySince == 0L) readySince = System.currentTimeMillis()
                         ui.status = ""
                         retries = 0
                         if (pendingResume > 0) {
@@ -255,7 +284,8 @@ internal fun PlayerCore.EngineEffects() {
                                 }
                             }
                         } else if (live) {
-                            ui.status = S(R.string.a_59bb3584)
+                            // A live stream never really ends: the connection was closed. Reopen it at the live edge.
+                            if (!reconnectLive()) ui.status = S(R.string.a_59bb3584)
                         }
                     }
                 }
@@ -297,7 +327,7 @@ internal fun PlayerCore.EngineEffects() {
             ui.status = STATUS_LOADING
             delay(350)
         }
-        retries = 0; behindWindowRetries = 0; altUsed = false; everReady = false
+        retries = 0; behindWindowRetries = 0; altUsed = false; everReady = false; liveReconnects = 0; readySince = 0L
         stallRef[0]?.let { stallHandler.removeCallbacks(it) }
         ui.error = null; ui.errorDetail = ""; ui.nextEp = null; ui.ended = false
         ui.hudText = ""; ui.resumeAt = -1L; ui.status = STATUS_LOADING
@@ -471,7 +501,8 @@ internal fun PlayerCore.SessionEffects() {
         if (ui.overlay && ui.sheet == null && !ui.panel && !ui.locked && dev.tv) {
             delay(60)
             // Movies / episodes: land on the timeline so Left/Right scrub immediately.
-            runCatching { if ((vod || live) && ui.duration > 0) timelineFocus.requestFocus() else playFocus.requestFocus() }
+            // Live: land on Play / Pause; Up / Down stay for changing the channel, the rewind / live buttons sit beside it.
+            runCatching { if (vod && ui.duration > 0) timelineFocus.requestFocus() else playFocus.requestFocus() }
         } else if (!ui.overlay && ui.sheet == null && !ui.panel && ui.nextEp == null && !ui.ended && ui.resumeAt <= 0L && ui.error == null) {
             // Controls hid while a button had focus: hand the keys back to the player.
             runCatching { rootFocus.requestFocus() }
@@ -526,7 +557,7 @@ internal fun PlayerCore.SessionEffects() {
             ui.showJump -> ui.showJump = false
             ui.panel -> { ui.panel = false; runCatching { rootFocus.requestFocus() } }
             ui.locked -> { ui.lockHint = true; hud(S(R.string.a_8d3dacb8)) }
-            vod && ui.overlay && dev.tv -> { ui.overlay = false; runCatching { rootFocus.requestFocus() } }
+            (vod || live) && ui.overlay && dev.tv -> { ui.overlay = false; runCatching { rootFocus.requestFocus() } }
             ui.error != null || ui.ended -> vm.stop()
             else -> {
                 val now = android.os.SystemClock.elapsedRealtime()
@@ -538,3 +569,6 @@ internal fun PlayerCore.SessionEffects() {
 }
 
 private const val BACK_EXIT_WINDOW_MS = 2_000L
+
+/** Waits before each automatic reopen of a dropped live channel. */
+private val LIVE_RECONNECT_WAITS = longArrayOf(0L, 3_000L, 6_000L, 12_000L)

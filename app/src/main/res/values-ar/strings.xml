@@ -866,6 +866,11 @@
     <string name="home_status_err">خطأ: %1$s</string>
     <string name="home_status_none">لسه ما اتعملش. اضغط للتحديث</string>
     <string name="home_status_note">لو الحالة "ظاهر" والصف مش موجود، يبقى الشاشة الرئيسية (زي Google TV) مش بتعرض صفوف التطبيقات. في Android TV العادي: آخر الشاشة الرئيسية ← تخصيص القنوات ← jolo</string>
+    <string name="live_reconnecting">بيعيد الاتصال بالقناة…</string>
+    <string name="cap_fav_add">للمفضلة</string>
+    <string name="cap_fav_remove">في المفضلة</string>
+    <string name="cap_fav_added">اتضافت للمفضلة</string>
+    <string name="cap_fav_removed">اتشالت من المفضلة</string>
     <string name="home_row_movies">jolo · أفلام جديدة</string>
     <string name="home_row_series">jolo · مسلسلات جديدة</string>
     <string name="home_row_added">أضيف %1$s</string>
