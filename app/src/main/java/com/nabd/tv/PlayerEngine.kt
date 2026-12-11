@@ -168,6 +168,49 @@ class NabdRenderersFactory(
     }
 }
 
+/**
+ * What the stats overlay needs to tell a network problem from a decoding one: the video decoder actually in use
+ * (hardware or the CPU) and how fast stream data is arriving right now.
+ */
+class PlayerDiag : androidx.media3.datasource.TransferListener {
+    @Volatile var videoDecoder: String = ""
+    private val bytes = java.util.concurrent.atomic.AtomicLong(0L)
+    private var lastBytes = 0L
+    private var lastAt = 0L
+
+    override fun onTransferInitializing(source: androidx.media3.datasource.DataSource, dataSpec: androidx.media3.datasource.DataSpec, isNetwork: Boolean) {}
+    override fun onTransferStart(source: androidx.media3.datasource.DataSource, dataSpec: androidx.media3.datasource.DataSpec, isNetwork: Boolean) {}
+    override fun onTransferEnd(source: androidx.media3.datasource.DataSource, dataSpec: androidx.media3.datasource.DataSpec, isNetwork: Boolean) {}
+    override fun onBytesTransferred(source: androidx.media3.datasource.DataSource, dataSpec: androidx.media3.datasource.DataSpec, isNetwork: Boolean, bytesTransferred: Int) {
+        if (isNetwork) bytes.addAndGet(bytesTransferred.toLong())
+    }
+
+    /** Download speed in kbit/s since the previous call (the stats overlay calls it once a second); -1 on the first call. */
+    fun kbpsSinceLast(): Long {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val b = bytes.get()
+        val out = if (lastAt == 0L || now <= lastAt) -1L else (b - lastBytes) * 8L / (now - lastAt)
+        lastBytes = b; lastAt = now
+        return out
+    }
+
+    /** True when [videoDecoder] runs on the CPU instead of the TV's video chip. */
+    val software: Boolean get() = isSoftwareDecoder(videoDecoder)
+
+    companion object {
+        fun isSoftwareDecoder(name: String): Boolean {
+            val n = name.lowercase()
+            return n.startsWith("c2.android.") || n.startsWith("omx.google.") || n.startsWith("c2.google.") ||
+                n.contains("ffmpeg") || n.contains("libgav1") || n.contains("dav1d")
+        }
+    }
+}
+
+private val diags: MutableMap<ExoPlayer, PlayerDiag> = java.util.Collections.synchronizedMap(java.util.WeakHashMap())
+
+/** Diagnostics of a player made by [buildPlayer]. */
+fun ExoPlayer.diag(): PlayerDiag? = diags[this]
+
 /** Players whose audio sink carries the PCM processors (audio delay / night mode). */
 private val pcmPlayers: MutableSet<ExoPlayer> = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.WeakHashMap()))
 
@@ -181,12 +224,15 @@ fun ExoPlayer.hasPcmChain(): Boolean = this in pcmPlayers
 @UnstableApi
 fun buildPlayer(ctx: Context, store: Store, live: Boolean): ExoPlayer {
     val profile = BufferProfile.of(store.bufferProfile)
+    // Live: a shorter read timeout, so a connection that stopped sending is reopened (by the retry policy) sooner.
     val (connect, read) = when (profile) {
-        BufferProfile.LowLatency -> 8_000 to 12_000
-        BufferProfile.Balanced -> 12_000 to 20_000
-        BufferProfile.HighStability -> 20_000 to 35_000
+        BufferProfile.LowLatency -> 8_000 to (if (live) 8_000 else 12_000)
+        BufferProfile.Balanced -> 12_000 to (if (live) 10_000 else 20_000)
+        BufferProfile.HighStability -> 20_000 to (if (live) 15_000 else 35_000)
     }
+    val diag = PlayerDiag()
     val http = DefaultHttpDataSource.Factory()
+        .setTransferListener(diag)
         .setAllowCrossProtocolRedirects(true)
         .setUserAgent(httpUa)
         .setConnectTimeoutMs(connect)
@@ -232,6 +278,13 @@ fun buildPlayer(ctx: Context, store: Store, live: Boolean): ExoPlayer {
         .setSeekForwardIncrementMs(store.seekInterval * 1000L)
     val p = builder.build()
     if (pcm) pcmPlayers.add(p)
+    diags[p] = diag
+    p.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+        override fun onVideoDecoderInitialized(
+            eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, decoderName: String,
+            initializedTimestampMs: Long, initializationDurationMs: Long
+        ) { diag.videoDecoder = decoderName }
+    })
     p.setWakeMode(C.WAKE_MODE_NETWORK)
     p.setAudioAttributes(
         androidx.media3.common.AudioAttributes.Builder()
@@ -489,6 +542,11 @@ fun playbackStats(p: ExoPlayer): String {
         append(S(R.string.x_st_tracks, audioTracks.size, textTracks.size))
         append(S(R.string.x_st_buffer, p.totalBufferedDuration / 1000, S(if (p.isPlaying) R.string.x_playing else R.string.x_paused), p.playbackParameters.speed))
         append(S(R.string.x_st_frames, decoded, dropped))
+        p.diag()?.let { d ->
+            if (d.videoDecoder.isNotEmpty()) append(S(R.string.x_st_decoder, d.videoDecoder, if (d.software) "SW" else "HW"))
+            val net = d.kbpsSinceLast()
+            if (net >= 0) append(S(R.string.x_st_net, net))
+        }
         if (Build.VERSION.SDK_INT >= 29) append(S(R.string.x_st_live, if (p.isCurrentMediaItemLive) S(R.string.x_live_word) else "VOD", AudioDelayBus.ms))
         if (NightAudioBus.on && p.hasPcmChain()) append("\n🌙 " + S(R.string.night_audio))
     }

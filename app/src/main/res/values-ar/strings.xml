@@ -875,4 +875,6 @@
     <string name="home_row_series">jolo · مسلسلات جديدة</string>
     <string name="home_row_added">أضيف %1$s</string>
     <string name="home_status_empty_vod">مفيش عناوين تتعرض</string>
+    <string name="x_st_decoder">\nمفكك الفيديو: %1$s (%2$s)</string>
+    <string name="x_st_net">\nسرعة وصول البيانات الآن: %1$s kbps</string>
 </resources>
