@@ -364,8 +364,11 @@ internal fun AppViewModel.playResume(token: String) {
     val favs = store.favorites
     val c = all.firstOrNull { it.url in favs && WatchNext.keyOf(it.url) == token }
         ?: all.firstOrNull { kindOf(it) == Kind.Live && WatchNext.keyOf(it.url) == token }
-        ?: return
-    play(c)
+    if (c != null) { play(c); return }
+    // A tile from the "new movies" / "new series" rows opens the title's page.
+    val vod = movies.firstOrNull { WatchNext.keyOf(it.url) == token } ?: series.firstOrNull { WatchNext.keyOf(it.url) == token }
+    if (vod != null) { open(vod); return }
+    if (hasXtream && (movies.isEmpty() || series.isEmpty())) pendingVodResume = token   // lists still loading: open it when they arrive
 }
 
 fun AppViewModel.clearHistory() { store.clearHistory(); WatchNext.clearAll(ctx); history = emptyList(); recs = emptyList(); because = null; runCatching { recsFile.delete() }; bump() }

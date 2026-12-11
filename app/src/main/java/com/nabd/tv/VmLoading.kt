@@ -107,6 +107,8 @@ internal fun AppViewModel.preloadVod() {
         clearJob?.join()
         if (movies.isEmpty()) fetchVod(Tab.Movies, false, silent = true)
         if (series.isEmpty()) fetchVod(Tab.Series, false, silent = true)
+        pendingVodResume?.let { pendingVodResume = null; playResume(it) }
+        syncHomeChannel()
     }
 }
 

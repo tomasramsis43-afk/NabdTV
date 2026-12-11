@@ -17,9 +17,12 @@ import kotlinx.coroutines.withContext
 fun AppViewModel.syncHomeChannel(done: (() -> Unit)? = null) {
     val list = all
     val guide = epg
+    // Movies / series only once loaded (null leaves those rows as they are); the merged lists keep one card per title.
+    val newMovies = movieList.takeIf { movies.isNotEmpty() }
+    val newSeries = seriesList.takeIf { series.isNotEmpty() }
     if (list.isEmpty()) { done?.invoke(); return }
     viewModelScope.launch(Dispatchers.IO) {
-        HomeChannel.sync(ctx, store, list, guide)
+        HomeChannel.sync(ctx, store, list, guide, newMovies, newSeries)
         if (done != null) withContext(Dispatchers.Main) { done() }
     }
 }
