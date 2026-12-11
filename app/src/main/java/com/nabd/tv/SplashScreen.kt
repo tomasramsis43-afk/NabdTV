@@ -49,8 +49,8 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 
-private val SplashBg = Color(0xFF0B0F14)
-private val SplashMark = Color(0xFF00E5A0)      // the same green as the launcher icon
+private val SplashBg = Color(0xFF06182A)
+private val SplashMark = Color(0xFF2FD3C5)      // the same teal as the launcher icon
 
 /**
  * Start-up screen: the logo animates in (spring-like scale + fade) over a soft pulsing glow, a ring turns around it
