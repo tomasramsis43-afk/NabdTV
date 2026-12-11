@@ -206,6 +206,9 @@ fun buildPlayer(ctx: Context, store: Store, live: Boolean): ExoPlayer {
         .setBufferDurationsMs(minBuf.toInt(), maxBuf.toInt(), playbackBuf.toInt(), rebufferBuf.toInt())
         .setPrioritizeTimeOverSizeThresholds(true)
         .build()
+    // Live: wait longer after each recent cut so a shaky connection stops cutting every few seconds.
+    val ladderCap = when (profile) { BufferProfile.LowLatency -> 8_000L; BufferProfile.Balanced -> 12_000L; BufferProfile.HighStability -> 18_000L }
+    val loadControl: androidx.media3.exoplayer.LoadControl = if (live) LiveLoadControl(load, RebufferLadder(rebufferBuf, ladderCap)) else load
 
     AudioDelayBus.ms = store.audioDelayMs
     NightAudioBus.on = store.nightAudio
@@ -223,7 +226,7 @@ fun buildPlayer(ctx: Context, store: Store, live: Boolean): ExoPlayer {
 
     val builder = ExoPlayer.Builder(ctx, renderers)
         .setMediaSourceFactory(sources)
-        .setLoadControl(load)
+        .setLoadControl(loadControl)
         .setHandleAudioBecomingNoisy(true)
         .setSeekBackIncrementMs(store.seekInterval * 1000L)
         .setSeekForwardIncrementMs(store.seekInterval * 1000L)
