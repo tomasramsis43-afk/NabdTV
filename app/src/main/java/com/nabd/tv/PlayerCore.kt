@@ -30,6 +30,9 @@ internal class PlayerRuntime {
     var failoverPos by mutableLongStateOf(-1L)
     var failoverStamp by mutableLongStateOf(0L)
     var everReady by mutableStateOf(false)
+    /** Live auto-reconnects in a row (reset once the channel has played for a while) and when it last became ready. */
+    var liveReconnects by mutableIntStateOf(0)
+    var readySince by mutableLongStateOf(0L)
     val stallHandler = android.os.Handler(android.os.Looper.getMainLooper())
     val stallRef = arrayOfNulls<Runnable>(1)
     var volAcc by mutableFloatStateOf(0f)
@@ -96,6 +99,8 @@ internal class PlayerCore(
     var failoverPos by rt::failoverPos
     var failoverStamp by rt::failoverStamp
     var everReady by rt::everReady
+    var liveReconnects by rt::liveReconnects
+    var readySince by rt::readySince
     var volAcc by rt::volAcc
     var notedFor by rt::notedFor
     var startedAt by rt::startedAt

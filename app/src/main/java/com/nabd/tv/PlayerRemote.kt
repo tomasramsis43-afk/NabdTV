@@ -60,6 +60,37 @@ internal fun PlayerCore.handleRemoteKey(ev: KeyEvent): Boolean {
             return false
         }
 
+        // Up / Down: channels in live (or the action the viewer chose in Settings).
+        fun upDown(dir: Int) {
+            when (if (live && !store.tvUpDownChosen) UpDownAction.Channels else UpDownAction.of(store.tvUpDown)) {
+                UpDownAction.Volume -> {
+                    am.stepVolume(dir > 0)
+                    ui.volume = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+                    hud("🔊 ${ui.volume}/${ui.volumeMax}")
+                }
+                UpDownAction.Menu -> openSheet(PlayerTab.Playback)
+                UpDownAction.Channels -> if (vm.hasNeighbor(dir)) vm.playNeighbor(dir) else Unit
+            }
+            ui.ping++
+        }
+
+        // Live TV: one fixed layout whatever the stream type (TS or HLS), so a key never does something unexpected:
+        // Up / Down change the channel even while the controls are on screen; with the controls hidden
+        // OK shows them (it never pauses live TV), Left opens the channel list and Right the player menu.
+        if (live) {
+            when (ev.key) {
+                Key.DirectionUp -> { upDown(1); return true }
+                Key.DirectionDown -> { upDown(-1); return true }
+                else -> {}
+            }
+            if (!ui.overlay) when (ev.key) {
+                Key.DirectionCenter, Key.Enter -> { if (showSkip) doSkip() else ui.overlay = true; ui.ping++; return true }
+                Key.DirectionLeft -> { ui.panel = true; ui.ping++; return true }
+                Key.DirectionRight -> { openSheet(PlayerTab.Playback); return true }
+                else -> {}
+            }
+        }
+
         // With controls visible, arrows move focus between focusable buttons / the timeline.
         if (ui.overlay && (dev.tv || vod)) { if (vod) ui.ping++; return false }
 
@@ -93,28 +124,10 @@ internal fun PlayerCore.handleRemoteKey(ev: KeyEvent): Boolean {
         }
 
         return when (ev.key) {
-            Key.DirectionLeft -> {
-                if (live && !player.isCurrentMediaItemSeekable) ui.panel = true else scrub(-1)
-                ui.ping++; true
-            }
-            Key.DirectionRight -> {
-                if (live && !player.isCurrentMediaItemSeekable) vm.toggleFav(chRef.value) else scrub(1)
-                ui.ping++; true
-            }
-            Key.DirectionUp, Key.DirectionDown -> {
-                val dir = if (ev.key == Key.DirectionUp) 1 else -1
-                // Live TV remotes have their own volume keys: Up / Down change the channel unless the viewer chose another action.
-                when (if (live && !store.tvUpDownChosen) UpDownAction.Channels else UpDownAction.of(store.tvUpDown)) {
-                    UpDownAction.Volume -> {
-                        am.stepVolume(dir > 0)
-                        ui.volume = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-                        hud("🔊 ${ui.volume}/${ui.volumeMax}")
-                    }
-                    UpDownAction.Menu -> openSheet(PlayerTab.Playback)
-                    UpDownAction.Channels -> if (vm.hasNeighbor(dir)) vm.playNeighbor(dir) else Unit
-                }
-                ui.ping++; true
-            }
+            // Catch-up / recordings (live is handled above): Left / Right move through the programme.
+            Key.DirectionLeft -> { scrub(-1); ui.ping++; true }
+            Key.DirectionRight -> { scrub(1); ui.ping++; true }
+            Key.DirectionUp, Key.DirectionDown -> { upDown(if (ev.key == Key.DirectionUp) 1 else -1); true }
             Key.DirectionCenter, Key.Enter -> {
                 if (showSkip) { doSkip() }
                 else actions.togglePlay()

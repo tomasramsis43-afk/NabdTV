@@ -24,7 +24,8 @@ Architecture: `docs/ARCHITECTURE.md`.
 - Baseline Profile: faster start-up on sideloaded installs. A precise profile can be recorded on an emulator with the "Baseline Profile" workflow (optional secret `PROFILE_M3U_URL` to cover the lists and player too).
 
 ## Remote
-OK = info / pause | Up/Down or CH+/CH- = zap | Right = favourite (live) / +10s | Menu or Info = player options | digits = channel number.
+Live: OK = show channel info + controls (never pauses) | Up/Down or CH+/CH- = zap (also with the controls on screen) | Left = channel list | Right or Menu = player options | ⭐ button in the controls = favourite | digits = channel number.
+Movies / series: OK = pause | Left/Right = seek | Up/Down = controls.
 Long-press OK on a channel/category = actions menu.
 
 ## Legal

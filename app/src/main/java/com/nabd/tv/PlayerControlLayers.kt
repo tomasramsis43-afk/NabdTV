@@ -152,7 +152,13 @@ internal fun BoxScope.PlayerControlLayers(
             onSubs = { openSheet(PlayerTab.Subtitles) },
             onSettings = { openSheet(PlayerTab.Playback) },
             onPip = { actions.enterPip() }, onLock = { actions.toggleLock() },
-            onInteract = actions.interact
+            onInteract = actions.interact,
+            isFav = chRef.value.url in vm.favs,
+            onFav = {
+                vm.toggleFav(chRef.value)
+                ui.hudText = if (chRef.value.url in vm.favs) "★ " + S(R.string.cap_fav_added) else "☆ " + S(R.string.cap_fav_removed)
+                ui.ping++
+            }
         )
     }
 
