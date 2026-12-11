@@ -522,6 +522,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /* ───────── resume from the Android TV home screen ───────── */
     internal var pendingResume: String? = null
+    /** A home-screen movie / series tile tapped before the movie and series lists were loaded. */
+    internal var pendingVodResume: String? = null
 
     /** Called when the user taps a "Watch Next" tile; waits for the channel list when the app is still starting. */
     /** The system killed the process while the app was in the background: put the viewer back on the same tab / title once the lists are loaded. */

@@ -852,13 +852,13 @@
     <string name="night_audio">الوضع الليلي للصوت</string>
     <string name="night_audio_off">الوضع الليلي متوقف</string>
     <string name="night_audio_hint">يخفض الأصوات العالية ويرفع الحوار الهادئ</string>
-    <string name="home_channel">قناة jolo على الشاشة الرئيسية</string>
+    <string name="home_channel">صفوف jolo على الشاشة الرئيسية</string>
     <string name="home_channel_name">jolo · المفضلة</string>
     <string name="home_channel_until">الآن: %1$s · حتى %2$s</string>
     <string name="afr_switched">الشاشة: %1$s Hz</string>
     <string name="home_status_label">حالة الصف</string>
-    <string name="home_status_ok">ظاهر: %1$s قناة</string>
-    <string name="home_status_hidden">اتعمل (%1$s قناة) بس مقفول في الشاشة الرئيسية. اضغط هنا لإظهاره</string>
+    <string name="home_status_ok">ظاهر (%1$s)</string>
+    <string name="home_status_hidden">مقفول في الشاشة الرئيسية (%1$s). اضغط هنا لإظهاره</string>
     <string name="home_status_empty">مفيش قنوات لايف في المفضلة أو سجل المشاهدة</string>
     <string name="home_status_noprovider">الجهاز ده مش بيدعم صفوف التطبيقات على الشاشة الرئيسية</string>
     <string name="home_status_old">محتاج Android 8 أو أحدث</string>
@@ -871,4 +871,8 @@
     <string name="cap_fav_remove">في المفضلة</string>
     <string name="cap_fav_added">اتضافت للمفضلة</string>
     <string name="cap_fav_removed">اتشالت من المفضلة</string>
+    <string name="home_row_movies">jolo · أفلام جديدة</string>
+    <string name="home_row_series">jolo · مسلسلات جديدة</string>
+    <string name="home_row_added">أضيف %1$s</string>
+    <string name="home_status_empty_vod">مفيش عناوين تتعرض</string>
 </resources>
