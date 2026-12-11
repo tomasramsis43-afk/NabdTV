@@ -159,6 +159,34 @@ internal fun PlayerCore.EngineEffects() {
             return true
         }
 
+        /**
+         * A live connection that has gone dead (the server stopped sending but did not close it) otherwise keeps the loading
+         * circle up until the read timeout or the 15 s stall check. While a channel that already played is loading, watch the
+         * buffer: when no data at all has arrived for [LIVE_DEAD_LINK_MS], reopen the channel at once.
+         */
+        val deadHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        var onDeadLink: () -> Unit = {}
+        var lastBuffered = -1L
+        var lastMoveAt = 0L
+        val deadWatch = object : Runnable {
+            override fun run() {
+                if (!live || player.playbackState != Player.STATE_BUFFERING || ui.error != null) return
+                val b = player.bufferedPosition
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (b != lastBuffered) { lastBuffered = b; lastMoveAt = now }
+                else if (now - lastMoveAt >= LIVE_DEAD_LINK_MS) { onDeadLink(); return }
+                deadHandler.postDelayed(this, 1_000L)
+            }
+        }
+        fun armDeadWatch(state: Int) {
+            deadHandler.removeCallbacks(deadWatch)
+            if (live && everReady && state == Player.STATE_BUFFERING) {
+                lastBuffered = player.bufferedPosition
+                lastMoveAt = android.os.SystemClock.elapsedRealtime()
+                deadHandler.postDelayed(deadWatch, 1_000L)
+            }
+        }
+
         val listener = object : Player.Listener {
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) = refreshTracks()
 
@@ -230,6 +258,7 @@ internal fun PlayerCore.EngineEffects() {
 
             override fun onPlaybackStateChanged(state: Int) {
                 stallRef[0]?.let { stallHandler.removeCallbacks(it) }
+                armDeadWatch(state)
                 if (state == Player.STATE_BUFFERING) {
                     // A link that neither plays nor fails: after 20 s at the start (30 s once it has played) switch to another source.
                     // Live without another source: reopen the channel after 15 s instead of spinning for ever.
@@ -291,8 +320,13 @@ internal fun PlayerCore.EngineEffects() {
                 }
             }
         }
+        onDeadLink = {
+            val stalled = PlaybackException("Stalled", null, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
+            if (vm.hasFailoverCandidate()) listener.onPlayerError(stalled) else reconnectLive()
+        }
         player.addListener(listener)
         onDispose {
+            deadHandler.removeCallbacksAndMessages(null)
             retryHandler.removeCallbacksAndMessages(null); stallHandler.removeCallbacksAndMessages(null); player.removeListener(listener)
             fpsProbe.disarm(); runCatching { player.clearVideoFrameMetadataListener(fpsProbe) }
         }
@@ -572,3 +606,6 @@ private const val BACK_EXIT_WINDOW_MS = 2_000L
 
 /** Waits before each automatic reopen of a dropped live channel. */
 private val LIVE_RECONNECT_WAITS = longArrayOf(0L, 3_000L, 6_000L, 12_000L)
+
+/** A live channel that has played and then receives no data at all for this long is reopened. */
+private const val LIVE_DEAD_LINK_MS = 6_000L

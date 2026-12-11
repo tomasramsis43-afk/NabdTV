@@ -181,10 +181,11 @@ fun ExoPlayer.hasPcmChain(): Boolean = this in pcmPlayers
 @UnstableApi
 fun buildPlayer(ctx: Context, store: Store, live: Boolean): ExoPlayer {
     val profile = BufferProfile.of(store.bufferProfile)
+    // Live: a shorter read timeout, so a connection that stopped sending is reopened (by the retry policy) sooner.
     val (connect, read) = when (profile) {
-        BufferProfile.LowLatency -> 8_000 to 12_000
-        BufferProfile.Balanced -> 12_000 to 20_000
-        BufferProfile.HighStability -> 20_000 to 35_000
+        BufferProfile.LowLatency -> 8_000 to (if (live) 8_000 else 12_000)
+        BufferProfile.Balanced -> 12_000 to (if (live) 10_000 else 20_000)
+        BufferProfile.HighStability -> 20_000 to (if (live) 15_000 else 35_000)
     }
     val http = DefaultHttpDataSource.Factory()
         .setAllowCrossProtocolRedirects(true)
