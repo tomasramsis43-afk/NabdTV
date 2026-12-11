@@ -102,6 +102,13 @@ fun PlayerSheet(
         else if (lastRow != null) restoreFocus.focusWhenReady() else tabFocus.focusWhenReady()
     }
 
+    // The focus can slip out of the sheet (the engine is rebuilt after a performance setting changes, the video view is
+    // recreated…). The remote then moved nothing. The player asks for it back on the next arrow / OK press.
+    LaunchedEffect(ui.sheetRefocus) {
+        if (ui.sheetRefocus > 0) (if (choice != null) choiceFocus else tabFocus).focusWhenReady()
+    }
+    DisposableEffect(Unit) { onDispose { ui.sheetFocused = false } }
+
     // Back steps back one level at a time: choice list → settings page → six tiles → close.
     fun goBack() {
         when {
@@ -206,6 +213,7 @@ fun PlayerSheet(
                 .border(1.dp, OverlayLine, RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
                 .pointerInput(Unit) { detectTapGestures { } }   // taps inside never reach the scrim
                 .focusProperties { exit = { FocusRequester.Cancel } }   // remote focus cannot leave the sheet
+                .onFocusChanged { ui.sheetFocused = it.hasFocus }
                 .focusGroup()
                 .padding(horizontal = 18.dp, vertical = 16.dp)
         ) {
@@ -538,6 +546,11 @@ fun PlayerSheet(
                                         actions.recreatePlayer()
                                     }
                                 })
+                            }
+                            SheetRow(S(R.string.ts_read_mode), S(if (store.tsStandard) R.string.ts_read_standard else R.string.ts_read_fast), detail = S(R.string.ts_read_detail)) {
+                                store.tsStandard = !store.tsStandard
+                                actions.changed()
+                                actions.recreatePlayer()
                             }
                             SheetRow(S(R.string.a_2e47b5f2)) { actions.retry(); onClose() }
 

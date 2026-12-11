@@ -877,4 +877,8 @@
     <string name="home_status_empty_vod">مفيش عناوين تتعرض</string>
     <string name="x_st_decoder">\nمفكك الفيديو: %1$s (%2$s)</string>
     <string name="x_st_net">\nسرعة وصول البيانات الآن: %1$s kbps</string>
+    <string name="ts_read_mode">طريقة قراءة البث</string>
+    <string name="ts_read_fast">سريعة</string>
+    <string name="ts_read_standard">قياسية</string>
+    <string name="ts_read_detail">جرّب «قياسية» لو الصورة بتقطع والصور المفقودة كتير</string>
 </resources>

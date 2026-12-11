@@ -276,6 +276,10 @@ class Store(private val ctx: Context) {
     var decoderMode: String
         get() = g.getString("pl_decoder", DecoderMode.Auto.name) ?: DecoderMode.Auto.name
         set(v) = g.edit().putString("pl_decoder", v).apply()
+    /** Read TS streams the standard way (no early start on recovery frames, no access-unit detection). Off = fast start. */
+    var tsStandard: Boolean
+        get() = g.getBoolean("pl_ts_standard", false)
+        set(v) = g.edit().putBoolean("pl_ts_standard", v).apply()
     /** The favourites row on the Android TV home screen (see HomeChannel). */
     var homeChannel: Boolean
         get() = g.getBoolean("homeChannel", true)

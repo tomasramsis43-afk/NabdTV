@@ -877,4 +877,8 @@
     <string name="home_status_empty_vod">No titles to show</string>
     <string name="x_st_decoder">\nVideo decoder: %1$s (%2$s)</string>
     <string name="x_st_net">\nData arriving now: %1$s kbps</string>
+    <string name="ts_read_mode">Stream reading</string>
+    <string name="ts_read_fast">Fast start</string>
+    <string name="ts_read_standard">Standard</string>
+    <string name="ts_read_detail">Try Standard if the picture stutters and many frames are dropped</string>
 </resources>
