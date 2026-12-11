@@ -21,6 +21,10 @@ internal fun PlayerCore.handleRemoteKey(ev: KeyEvent): Boolean {
         }
         if (ev.type != KeyEventType.KeyDown) return false
         if (ev.key == Key.Back) return false
+        // Settings sheet open but the focus slipped out of it: the first arrow / OK brings the focus back into the sheet.
+        if (ui.sheet != null && !ui.sheetFocused && ev.key in setOf(
+                Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight, Key.DirectionCenter, Key.Enter)
+        ) { ui.sheetRefocus++; return true }
         if (ui.sheet != null || ui.panel || ui.showJump || ui.resumeAt > 0 || ui.error != null || ui.ended || ui.nextEp != null) return false
 
         when (ev.key) {

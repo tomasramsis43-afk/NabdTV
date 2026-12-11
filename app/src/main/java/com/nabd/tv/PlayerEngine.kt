@@ -263,8 +263,10 @@ fun buildPlayer(ctx: Context, store: Store, live: Boolean): ExoPlayer {
 
     // IPTV transport streams often start on a recovery-point frame instead of a full keyframe and omit access-unit delimiters;
     // with the stock flags those channels show a black picture or take many seconds to start.
+    // "Standard" (Settings) keeps Media3's stock TS reading, for boxes whose decoder drops frames with the fast-start flags.
     val extractors = DefaultExtractorsFactory().setTsExtractorFlags(
-        DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS
+        if (store.tsStandard) 0
+        else DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS
     )
     val sources = DefaultMediaSourceFactory(ctx, extractors).setDataSourceFactory(DefaultDataSource.Factory(ctx, http))
     // Live links drop single segments / connections often: retry a few more times before the error reaches the failover logic.

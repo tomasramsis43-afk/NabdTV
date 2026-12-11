@@ -77,6 +77,9 @@ class PlayerUiState {
 
     var sheet by mutableStateOf<PlayerTab?>(null)
     var sheetRev by mutableIntStateOf(0)
+    /** True while the remote's focus is inside the settings sheet; [sheetRefocus] asks the sheet to take it back. */
+    var sheetFocused by mutableStateOf(false)
+    var sheetRefocus by mutableIntStateOf(0)
     var panel by mutableStateOf(false)
     var stats by mutableStateOf(false)
     var infoText by mutableStateOf("")
