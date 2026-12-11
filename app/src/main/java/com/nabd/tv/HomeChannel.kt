@@ -19,7 +19,8 @@ import java.util.Locale
 /**
  * jolo's rows on the Android TV home screen (Android 8+):
  * - Favourites: favourite live channels (or recently watched ones) with what is on now; a tile plays the channel.
- * - New movies / New series: the latest additions from the provider; a tile opens the title's page.
+ * - New movies / New series: the latest additions from the provider; a tile starts playing at once
+ *   (a movie from its saved position, a series at its current episode or the first one).
  * Locked (PIN), hidden and over-age items never appear: the home screen is outside the app's PIN.
  * The favourites row is the app's default channel (added to the home screen without asking); the launcher asks the viewer
  * before showing the others (see [askToShowIntent]). Every call is best effort and silent on phones.

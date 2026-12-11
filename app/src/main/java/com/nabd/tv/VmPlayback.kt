@@ -65,6 +65,25 @@ fun AppViewModel.playContinue(it: ContinueItem) {
     }
 }
 
+/**
+ * Plays a series straight away (home-screen tiles): the episode Continue watching points at (from its saved position),
+ * otherwise the first episode. Falls back to the series page when the episode list cannot be loaded.
+ */
+fun AppViewModel.playSeriesNow(s: Channel) {
+    if (!s.url.startsWith("series:")) { play(s); return }
+    continueItems.firstOrNull { it.seriesUrl == s.url }?.let { playContinue(it); return }
+    val sid = s.url.removePrefix("series:").toIntOrNull() ?: run { openDetail(s); return }
+    viewModelScope.launch {
+        val l = epListCache[s.url] ?: try { repo.loadEpisodes(sid).also { epListCache[s.url] = it } } catch (e: Exception) {
+            Diag.note("playSeriesNow", e); null
+        }
+        val first = l?.minWithOrNull(compareBy<Episode>({ it.season }, { it.num })) ?: run { openDetail(s); return@launch }
+        detail = s; info = null
+        episodes = l; season = first.season
+        playEpisode(s, first)
+    }
+}
+
 /** Moves a series card to the next (+1) or previous (-1) episode. Tapping the card then plays that episode. */
 fun AppViewModel.continueStep(it: ContinueItem, delta: Int) {
     val sUrl = it.seriesUrl ?: return
@@ -365,9 +384,9 @@ internal fun AppViewModel.playResume(token: String) {
     val c = all.firstOrNull { it.url in favs && WatchNext.keyOf(it.url) == token }
         ?: all.firstOrNull { kindOf(it) == Kind.Live && WatchNext.keyOf(it.url) == token }
     if (c != null) { play(c); return }
-    // A tile from the "new movies" / "new series" rows opens the title's page.
+    // A tile from the "new movies" / "new series" rows plays straight away (movies from the saved position).
     val vod = movies.firstOrNull { WatchNext.keyOf(it.url) == token } ?: series.firstOrNull { WatchNext.keyOf(it.url) == token }
-    if (vod != null) { open(vod); return }
+    if (vod != null) { if (kindOf(vod) == Kind.Series) playSeriesNow(vod) else play(vod, PlayMode.Vod); return }
     if (hasXtream && (movies.isEmpty() || series.isEmpty())) pendingVodResume = token   // lists still loading: open it when they arrive
 }
 
