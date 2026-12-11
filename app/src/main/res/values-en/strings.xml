@@ -875,4 +875,6 @@
     <string name="home_row_series">jolo · New series</string>
     <string name="home_row_added">Added %1$s</string>
     <string name="home_status_empty_vod">No titles to show</string>
+    <string name="x_st_decoder">\nVideo decoder: %1$s (%2$s)</string>
+    <string name="x_st_net">\nData arriving now: %1$s kbps</string>
 </resources>
