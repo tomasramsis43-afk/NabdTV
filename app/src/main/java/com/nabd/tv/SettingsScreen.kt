@@ -402,6 +402,10 @@ private fun AppearancePage(vm: AppViewModel, s: Store, upd: (() -> Unit) -> Unit
         Toggle(S(R.string.x_hero_rotate), vm.heroRotate) { vm.applyHeroRotate(it) }
         if (LocalDevice.current.tv && android.os.Build.VERSION.SDK_INT >= 26) {
             Toggle(S(R.string.home_channel), s.homeChannel) { on -> upd { s.homeChannel = on }; vm.syncHomeChannel { upd {} } }
+            if (s.homeChannel && vm.hasXtream) {
+                Toggle(S(R.string.home_row_movies), s.homeMovies) { on -> upd { s.homeMovies = on }; vm.syncHomeChannel { upd {} } }
+                Toggle(S(R.string.home_row_series), s.homeSeries) { on -> upd { s.homeSeries = on }; vm.syncHomeChannel { upd {} } }
+            }
             // Why the row is (not) on the home screen. Tap: ask the launcher to show it when it is switched off there, else sync again.
             Row2(S(R.string.home_status_label), HomeChannel.statusText(cx, s.homeChannelStatus)) {
                 val ask = if (HomeChannel.canAskToShow(s)) HomeChannel.askToShowIntent(s) else null

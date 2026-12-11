@@ -288,6 +288,16 @@ class Store(private val ctx: Context) {
     var homeChannelStatus: String
         get() = g.getString("homeChannelStatus", "") ?: ""
         set(v) = g.edit().putString("homeChannelStatus", v).apply()
+    /** New movies / new series rows on the TV home screen. */
+    var homeMovies: Boolean
+        get() = g.getBoolean("homeMovies", true)
+        set(v) = g.edit().putBoolean("homeMovies", v).apply()
+    var homeSeries: Boolean
+        get() = g.getBoolean("homeSeries", true)
+        set(v) = g.edit().putBoolean("homeSeries", v).apply()
+    /** Launcher id of a home-screen row by key ("fav" keeps its original preference). */
+    fun homeRowId(key: String): Long = if (key == "fav") homeChannelId else g.getLong("homeRow_$key", -1L)
+    fun setHomeRowId(key: String, id: Long) { if (key == "fav") homeChannelId = id else g.edit().putLong("homeRow_$key", id).apply() }
     /** Night mode: even volume (loud scenes down, quiet dialogue up), applied by the player's audio pipeline. */
     var nightAudio: Boolean
         get() = g.getBoolean("pl_night", false)
