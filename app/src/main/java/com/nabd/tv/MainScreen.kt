@@ -507,6 +507,13 @@ private fun HomeHero(
                 .then(if (wide) Modifier.fillMaxWidth(0.55f) else Modifier.fillMaxWidth())
                 .padding(start = edge.start, end = edge.end, bottom = if (d.tv) 22.dp else 12.dp)
         ) {
+            if (kind != Kind.Live) {
+                Text(
+                    tr(if (kind == Kind.Series) R.string.detail_type_series else R.string.detail_type_movie),
+                    fontSize = if (d.tv) 14.sp else 13.sp, fontWeight = FontWeight.Bold, color = Accent, maxLines = 1
+                )
+                Spacer(Modifier.height(4.dp))
+            }
             TitleLogo(c.name, kindOf(c), null, height = if (d.tv) 58.dp else if (d.widthDp >= 600) 50.dp else 40.dp) {
                 Text(c.name, style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.65f), Offset(0f, 3f), 14f)), fontSize = if (d.tv) 26.sp else if (d.widthDp >= 600) 22.sp else 18.sp, lineHeight = if (d.tv) 32.sp else if (d.widthDp >= 600) 28.sp else 23.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
@@ -540,6 +547,8 @@ private fun HomeHero(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (kind != Kind.Series) MBtn(tr(R.string.play), icon = Ic.Play) { vm.play(c) }
                     if (kind != Kind.Live) MBtn(tr(R.string.details), filled = kind == Kind.Series, icon = Ic.Info) { vm.openDetail(c) }
+                    val fav = c.url in vm.favs
+                    MBtn((if (fav) "★ " else "+ ") + tr(if (fav) R.string.cap_fav_remove else R.string.cap_fav_add), filled = false) { vm.toggleFav(c) }
                 }
             }
         }

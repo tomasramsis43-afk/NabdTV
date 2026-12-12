@@ -272,6 +272,7 @@ fun PlayerSheet(
                     items.forEachIndexed { i, (_, label, vl) ->
                         SheetRow(label, if (vl.first.isNotBlank()) vl.first + " ‹" else "‹", focusRequester = if (i == 0) tabFocus else null, rememberClick = false) { vl.second() }
                     }
+                    if (LocalDevice.current.tv) Text(S(R.string.sheet_keys), fontSize = 12.sp, color = TextMuted, modifier = Modifier.padding(top = 6.dp))
                 }
             } else {
                 CompositionLocalProvider(LocalRowFocus provides RowFocus(lastRow, restoreFocus) { lastRow = it }) {
@@ -606,7 +607,7 @@ private fun SheetRow(
                 when {
                     selected -> AccentFill
                     focused -> Color(0xFFEAF7FF)
-                    else -> Color.Transparent
+                    else -> Color(0x0DFFFFFF)
                 }
             )
             .then(if (focused) Modifier else Modifier.drawBehind { drawLine(Color(0x1FFFFFFF), Offset(12.dp.toPx(), size.height), Offset(size.width - 12.dp.toPx(), size.height), 1.dp.toPx()) })

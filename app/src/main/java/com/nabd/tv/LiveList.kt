@@ -106,7 +106,7 @@ private fun ChannelLogo(ch: Channel, modifier: Modifier) {
     }
 }
 
-/** The channel under the remote: logo, what is on now (with time left), what comes next. Not focusable: the list keeps the keys. */
+/** The channel under the remote: logo, what is on now (with time left), what comes next, and Watch / favourite / from-start buttons. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun LiveInfoPane(vm: AppViewModel, ch: Channel?, modifier: Modifier = Modifier) {
@@ -135,6 +135,14 @@ fun LiveInfoPane(vm: AppViewModel, ch: Channel?, modifier: Modifier = Modifier) 
             Text(tr(R.string.live_no_guide), fontSize = 14.sp, color = TextSecondary)
         }
         if (next != null) Text(tr(R.string.live_next_at, clock(next.start), next.title), fontSize = 14.sp, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // Actions for this channel: Left from the list reaches them (Right goes back).
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            MBtn(tr(R.string.live_watch), icon = Ic.Play) { vm.open(ch) }
+            val fav = ch.url in vm.favs
+            MBtn(if (fav) "★" else "☆", filled = false, description = tr(if (fav) R.string.cap_fav_remove else R.string.cap_fav_add)) { vm.toggleFav(ch) }
+            if (now != null && ch.hasCatchup) MBtn("↺", filled = false, description = tr(R.string.a_e2994e5b)) { vm.playCatchup(ch, now) }
+        }
         Spacer(Modifier.weight(1f))
         Text(tr(R.string.live_keys_hint), fontSize = 12.sp, color = TextMuted)
     }

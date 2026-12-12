@@ -888,7 +888,9 @@
     <string name="live_now_left">Now · %1$d min left</string>
     <string name="live_no_guide">No programme guide for this channel</string>
     <string name="live_next_at">Next %1$s · %2$s</string>
-    <string name="live_keys_hint">OK to watch · long-press for options (favourite, catch-up…)</string>
+    <string name="live_keys_hint">OK to watch · ▶ channel buttons · long-press for options</string>
     <string name="live_player_keys">▲▼ change channel · ◀ ▶ move between buttons · OK select · Back hide</string>
     <string name="home_next_row">Next: %1$s ▾</string>
+    <string name="live_watch">Watch</string>
+    <string name="sheet_keys">▲▼ move · OK change · Back close</string>
 </resources>
