@@ -881,4 +881,7 @@
     <string name="ts_read_fast">Fast start</string>
     <string name="ts_read_standard">Standard</string>
     <string name="ts_read_detail">Try Standard if the picture stutters and many frames are dropped</string>
+    <string name="nav_more">More</string>
+    <string name="nav_reload">Reload lists</string>
+    <string name="accent_brand">jolo teal</string>
 </resources>

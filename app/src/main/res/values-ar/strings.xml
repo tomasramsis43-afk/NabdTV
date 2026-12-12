@@ -881,4 +881,7 @@
     <string name="ts_read_fast">سريعة</string>
     <string name="ts_read_standard">قياسية</string>
     <string name="ts_read_detail">جرّب «قياسية» لو الصورة بتقطع والصور المفقودة كتير</string>
+    <string name="nav_more">المزيد</string>
+    <string name="nav_reload">تحديث القوائم</string>
+    <string name="accent_brand">تركواز jolo</string>
 </resources>

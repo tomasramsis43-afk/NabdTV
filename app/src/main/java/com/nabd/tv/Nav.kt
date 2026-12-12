@@ -34,6 +34,18 @@ import androidx.tv.material3.Text
 
 fun visibleTabs(vm: AppViewModel): List<Tab> = Tab.entries.filter { (it != Tab.Movies && it != Tab.Series) || vm.hasXtream }
 
+/** Sections that live behind "More" in the top bar, so the bar holds only the five everyday ones. */
+val MoreTabs = setOf(Tab.Recordings, Tab.Downloads)
+
+/** The "More" menu: recordings, downloads and reloading the lists. */
+fun openMoreMenu(vm: AppViewModel) {
+    vm.menu = MenuRequest(vm.tx(R.string.nav_more), listOf(
+        vm.tx(R.string.tab_recordings) to { vm.selectTab(Tab.Recordings) },
+        vm.tx(R.string.tab_downloads) to { vm.selectTab(Tab.Downloads) },
+        vm.tx(R.string.nav_reload) to { vm.refresh() }
+    ))
+}
+
 /**
  * The whole main navigation is one horizontal app bar: brand, section names, search and account actions.
  * Sections are plain text with a soft focus wash and an animated underline for the selected one —
@@ -84,12 +96,10 @@ fun AppBar(vm: AppViewModel, d: Device, onArt: Boolean = false) {
                 SectionBar(vm, d, tabs, reqs, onArt, Modifier.weight(1f))
                 SearchField(vm.query, { vm.query = it })
                 IconBtn(Ic.Mic, { startVoice() })
-                IconBtn(Ic.Refresh, { vm.refresh() })
             } else {
                 Spacer(Modifier.weight(1f))
                 IconBtn(Ic.Mic, { startVoice() }, size = 40.dp)
                 IconBtn(if (searchOpen) Ic.Close else Ic.Search, { searchOpen = !searchOpen }, size = 40.dp)
-                IconBtn(Ic.Refresh, { vm.refresh() }, size = 40.dp)
             }
             if (vm.profileList.size > 1) {
                 IconBtn(Ic.User, { vm.openProfiles() }, size = if (wide) null else 40.dp)
@@ -110,13 +120,10 @@ fun AppBar(vm: AppViewModel, d: Device, onArt: Boolean = false) {
 @Composable
 private fun BrandMark(d: Device, compact: Boolean, onArt: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Box(
-            Modifier.size(if (d.tv) 36.dp else 32.dp).clip(RoundedCornerShape(11.dp))
-                .background(Brush.linearGradient(listOf(Accent, Accent2))),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("j", color = Color(0xFF0A0B10), fontWeight = FontWeight.Black, fontSize = if (d.tv) 19.sp else 17.sp)
-        }
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(R.drawable.logo_mark), contentDescription = null,
+            modifier = Modifier.size(if (d.tv) 36.dp else 32.dp).clip(RoundedCornerShape(10.dp))
+        )
         if (!compact || d.tv) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("jolo", fontSize = if (d.tv) 20.sp else 18.sp, fontWeight = FontWeight.Bold, color = if (onArt) Color.White else Ink)
@@ -140,10 +147,13 @@ private fun SectionBar(
     onArt: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val shown = tabs.filter { it !in MoreTabs }
+    val hasMore = tabs.any { it in MoreTabs }
+    val moreReq = remember { FocusRequester() }
     androidx.compose.foundation.lazy.LazyRow(
         modifier = modifier
             .focusProperties {
-                enter = { reqs[vm.tab] ?: FocusRequester.Default }
+                enter = { if (vm.tab in MoreTabs) moreReq else reqs[vm.tab] ?: FocusRequester.Default }
                 exit = { dir ->
                     if (dir == FocusDirection.Down) vm.contentEntry() ?: FocusRequester.Default
                     else FocusRequester.Default
@@ -153,8 +163,8 @@ private fun SectionBar(
         horizontalArrangement = Arrangement.spacedBy(if (d.tv) 4.dp else 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        items(tabs.size) { i ->
-            val t = tabs[i]
+        items(shown.size) { i ->
+            val t = shown[i]
             SectionItem(
                 label = tr(t.labelRes),
                 selected = vm.tab == t,
@@ -162,6 +172,16 @@ private fun SectionBar(
                 onArt = onArt,
                 focusRequester = reqs.getValue(t),
                 onClick = { vm.selectTab(t) }
+            )
+        }
+        if (hasMore) item {
+            SectionItem(
+                label = if (vm.tab in MoreTabs) tr(vm.tab.labelRes) + " ⋯" else tr(R.string.nav_more) + " ⋯",
+                selected = vm.tab in MoreTabs,
+                tv = d.tv,
+                onArt = onArt,
+                focusRequester = moreReq,
+                onClick = { openMoreMenu(vm) }
             )
         }
     }
@@ -186,7 +206,14 @@ private fun SectionItem(
             .focusRequester(focusRequester)
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(10.dp))
-            .background(if (focused) (if (onArt) Color(0x33FFFFFF) else Accent.copy(alpha = 0.10f)) else Color.Transparent)
+            .background(
+                when {
+                    focused && tv -> Ink                                   // TV: unmistakable light pill under the remote
+                    focused -> if (onArt) Color(0x33FFFFFF) else Accent.copy(alpha = 0.10f)
+                    selected -> Accent.copy(alpha = 0.16f)
+                    else -> Color.Transparent
+                }
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = if (tv) 15.dp else 11.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -196,6 +223,7 @@ private fun SectionItem(
             fontSize = if (tv) 15.sp else 13.5.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = when {
+                focused && tv -> Bg
                 onArt && (selected || focused) -> Color.White
                 onArt -> Color(0xCCFFFFFF)
                 selected -> Ink
