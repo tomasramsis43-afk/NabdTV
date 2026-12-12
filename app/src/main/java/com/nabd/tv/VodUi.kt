@@ -260,7 +260,8 @@ fun BoxScope.LiveOverlay(
     onBack: () -> Unit, onToggle: () -> Unit, onSeekBy: (Long) -> Unit, onSeekTo: (Long) -> Unit,
     onRewind: () -> Unit, onLiveEdge: () -> Unit, onChannels: () -> Unit, onSubs: () -> Unit,
     onSettings: () -> Unit, onPip: () -> Unit, onLock: () -> Unit, onInteract: () -> Unit,
-    isFav: Boolean = false, onFav: () -> Unit = {}
+    isFav: Boolean = false, onFav: () -> Unit = {},
+    number: Int = 0, startTime: String? = null, endTime: String? = null, nextLine: String? = null, clock: String? = null
 ) {
     val dev = LocalDevice.current
     val narrow = dev.widthDp < 600
@@ -274,14 +275,17 @@ fun BoxScope.LiveOverlay(
             .padding(horizontal = pad, vertical = if (dev.tv) 22.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        VodBtn(VIc.Back, size = 44.dp, onFocus = onInteract, onClick = onBack)
+        if (!dev.tv) VodBtn(VIc.Back, size = 44.dp, onFocus = onInteract, onClick = onBack)
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = if (dev.tv) 22.sp else 17.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
-            if (group.isNotBlank()) Text(group, fontSize = 12.sp, color = Accent, maxLines = 1)
+            if (!dev.tv) {
+                Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                if (group.isNotBlank()) Text(group, fontSize = 12.sp, color = Accent, maxLines = 1)
+            }
         }
+        if (clock != null) Text(clock, fontSize = 15.sp, color = Color(0xCCFFFFFF))
         Text(
-            tr(R.string.a_76ad5744), fontSize = 12.sp, color = Color(0xFFFF8A8F),
-            modifier = Modifier.background(Color(0x66000000), RoundedCornerShape(8.dp)).padding(8.dp)
+            "● " + tr(R.string.live_now_badge), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White,
+            modifier = Modifier.background(Color(0xFFE5233A), RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 3.dp)
         )
         if (dev.touch) {
             VodBtn(VIc.Pip, size = 44.dp, onFocus = onInteract, onClick = onPip)
@@ -294,7 +298,30 @@ fun BoxScope.LiveOverlay(
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000))))
             .padding(horizontal = pad, vertical = if (dev.tv) 20.dp else 10.dp)
     ) {
-        if (nowTitle != null || timeLine != null) {
+        if (dev.tv) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (number > 0) Text("$number", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF9AAEC2))
+                if (!logo.isNullOrBlank()) coil.compose.AsyncImage(
+                    model = logo, contentDescription = null,
+                    modifier = Modifier.size(width = 72.dp, height = 48.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x22FFFFFF)).padding(4.dp)
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(title, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1)
+                    if (nowTitle != null) Text(nowTitle, fontSize = 17.sp, color = Color.White, maxLines = 1)
+                }
+            }
+            if (nowProgress != null) {
+                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (startTime != null) Text(startTime, fontSize = 13.sp, color = Color(0xCCFFFFFF))
+                    Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x33FFFFFF))) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(nowProgress).background(Accent))
+                    }
+                    if (endTime != null) Text(endTime, fontSize = 13.sp, color = Color(0xCCFFFFFF))
+                }
+            }
+            if (nextLine != null) Text(nextLine, fontSize = 14.sp, color = Color(0xFF9AAEC2), maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+            Spacer(Modifier.height(12.dp))
+        } else if (nowTitle != null || timeLine != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (!logo.isNullOrBlank()) coil.compose.AsyncImage(model = logo, contentDescription = null, modifier = Modifier.size(40.dp))
                 Column(Modifier.weight(1f)) {
@@ -344,5 +371,9 @@ fun BoxScope.LiveOverlay(
                 Box(Modifier.align(Alignment.CenterEnd)) { options() }
             }
         }
+        if (dev.tv) Text(
+            tr(R.string.live_player_keys), fontSize = 13.sp, color = Color(0xFF9AAEC2),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
     }
 }

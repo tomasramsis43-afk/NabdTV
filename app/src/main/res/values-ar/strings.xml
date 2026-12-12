@@ -889,4 +889,5 @@
     <string name="live_no_guide">مفيش دليل برامج للقناة دي</string>
     <string name="live_next_at">التالي %1$s · %2$s</string>
     <string name="live_keys_hint">OK مشاهدة · اضغط مطوّلًا للخيارات (مفضلة، أرشيف…)</string>
+    <string name="live_player_keys">▲▼ تغيير القناة · ◀ ▶ بين الأزرار · OK اختيار · رجوع إخفاء</string>
 </resources>
