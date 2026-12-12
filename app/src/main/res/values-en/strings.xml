@@ -890,4 +890,5 @@
     <string name="live_next_at">Next %1$s · %2$s</string>
     <string name="live_keys_hint">OK to watch · long-press for options (favourite, catch-up…)</string>
     <string name="live_player_keys">▲▼ change channel · ◀ ▶ move between buttons · OK select · Back hide</string>
+    <string name="home_next_row">Next: %1$s ▾</string>
 </resources>

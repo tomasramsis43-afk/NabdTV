@@ -391,7 +391,7 @@ private fun OneRowHome(vm: AppViewModel, d: Device, shelves: List<Shelf>, cont: 
         }
     ) {
         // Card width from the height that is really left under the poster (title + caption + padding ~ 84dp).
-        val cardW = ((maxHeight - 84.dp) * (16f / 9f)).coerceIn(120.dp, d.shelfPoster * 2.6f)
+        val cardW = ((maxHeight - 100.dp) * (16f / 9f)).coerceIn(120.dp, d.shelfPoster * 2.6f)
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
             val s = shown.coerceIn(0, count - 1)
             val shelf = shelfAt(s)
@@ -425,6 +425,21 @@ private fun OneRowHome(vm: AppViewModel, d: Device, shelves: List<Shelf>, cont: 
                     WarmAhead(vm, rowState, shelf.items, landscape = !d.portrait, thumb = !d.tv)
                 }
             }
+        }
+        // Hint for the row Down brings in ("Next: Trending ▾"), so the one-row home never hides what is below.
+        val nextTitle = (idx + 1).takeIf { it < count }?.let { n ->
+            when {
+                n >= base -> up[n - base].first
+                hasMatches && n == matchesIdx -> tr(R.string.matches_today)
+                shelfAt(n) == null -> tr(R.string.shelf_continue)
+                else -> shelfAt(n)?.title
+            }
+        }
+        if (nextTitle != null) {
+            Text(
+                tr(R.string.home_next_row, nextTitle), fontSize = 12.sp, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = edge.start, end = edge.end, bottom = 2.dp)
+            )
         }
         // Position dots: always on the physical right edge.
         androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -494,6 +509,30 @@ private fun HomeHero(
         ) {
             TitleLogo(c.name, kindOf(c), null, height = if (d.tv) 58.dp else if (d.widthDp >= 600) 50.dp else 40.dp) {
                 Text(c.name, style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.65f), Offset(0f, 3f), 14f)), fontSize = if (d.tv) 26.sp else if (d.widthDp >= 600) 22.sp else 18.sp, lineHeight = if (d.tv) 32.sp else if (d.widthDp >= 600) 28.sp else 23.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            // Short facts under the title: rating, year, length, first genres (only once THIS title's details arrived).
+            val mine = info?.takeIf { vm.homeInfoUrl == c.url }
+            val chips = buildList {
+                if (kind == Kind.Live) add(tr(R.string.live_now_badge))
+                mine?.year?.takeIf { it.isNotBlank() }?.let { add(it) }
+                mine?.duration?.takeIf { it.isNotBlank() }?.let { add(it) }
+                mine?.genre?.split(',', '،', '/')?.map { it.trim() }?.filter { it.isNotEmpty() }?.take(2)?.let { addAll(it) }
+            }
+            val rating = mine?.rating?.takeIf { it.isNotBlank() && it != "0" && it != "0.0" }
+            if (chips.isNotEmpty() || rating != null) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    rating?.let { MetaChip("★ $it", fg = Color(0xFFFFD27A), bg = Color(0x33FFB74D)) }
+                    chips.forEach { MetaChip(it) }
+                }
+            }
+            val plot = mine?.plot?.trim().orEmpty()
+            if (plot.isNotEmpty() && !shortScreen && (d.tv || wide)) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    plot, fontSize = if (d.tv) 14.sp else 13.sp, lineHeight = if (d.tv) 20.sp else 19.sp,
+                    color = Color(0xFFD5DEE8), maxLines = 2, overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
