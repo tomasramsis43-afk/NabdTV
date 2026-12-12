@@ -534,6 +534,14 @@ private fun HomeHero(
                     color = Color(0xFFD5DEE8), maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
             }
+            // Actions: Play (movies and channels) and Details (movies and series). On TV, Up from the first row reaches them.
+            if (!shortScreen) {
+                Spacer(Modifier.height(if (d.tv) 12.dp else 10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (kind != Kind.Series) MBtn(tr(R.string.play), icon = Ic.Play) { vm.play(c) }
+                    if (kind != Kind.Live) MBtn(tr(R.string.details), filled = kind == Kind.Series, icon = Ic.Info) { vm.openDetail(c) }
+                }
+            }
         }
     }
 }
