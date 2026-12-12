@@ -884,4 +884,9 @@
     <string name="nav_more">More</string>
     <string name="nav_reload">Reload lists</string>
     <string name="accent_brand">jolo teal</string>
+    <string name="live_now_badge">LIVE</string>
+    <string name="live_now_left">Now · %1$d min left</string>
+    <string name="live_no_guide">No programme guide for this channel</string>
+    <string name="live_next_at">Next %1$s · %2$s</string>
+    <string name="live_keys_hint">OK to watch · long-press for options (favourite, catch-up…)</string>
 </resources>
