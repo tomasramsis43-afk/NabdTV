@@ -153,6 +153,10 @@ internal fun BoxScope.PlayerControlLayers(
             onSettings = { openSheet(PlayerTab.Playback) },
             onPip = { actions.enterPip() }, onLock = { actions.toggleLock() },
             onInteract = actions.interact,
+            number = chRef.value.number,
+            startTime = now?.let { hm(it.start) }, endTime = now?.let { hm(it.stop) },
+            nextLine = next?.let { n -> S(R.string.live_next_at, hm(n.start), n.title) },
+            clock = hm(System.currentTimeMillis()),
             isFav = chRef.value.url in vm.favs,
             onFav = {
                 vm.toggleFav(chRef.value)

@@ -209,7 +209,7 @@ fun PlayerSheet(
                 .fillMaxHeight()
                 .fillMaxWidth(0.94f)
                 .widthIn(max = 400.dp)
-                .background(Color(0xF0101420), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                .background(Color(0xF506121F), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
                 .border(1.dp, OverlayLine, RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
                 .pointerInput(Unit) { detectTapGestures { } }   // taps inside never reach the scrim
                 .focusProperties { exit = { FocusRequester.Cancel } }   // remote focus cannot leave the sheet
@@ -267,14 +267,10 @@ fun PlayerSheet(
                     if (hasEpisodes) add(Triple("☰", PlayerTab.Episodes.label, "" to { tab = PlayerTab.Episodes; home = false }))
                     add(Triple("⋯", S(R.string.player_more), "" to { tab = PlayerTab.Playback; home = false }))
                 }
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items.chunked(2).forEachIndexed { r, pair ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            pair.forEachIndexed { c, (ic, label, vl) ->
-                                SheetTile(ic, label, vl.first, Modifier.weight(1f), if (r == 0 && c == 0) tabFocus else null, vl.second)
-                            }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
+                // One plain list (name · current value); OK opens the choice. Same order as before.
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items.forEachIndexed { i, (_, label, vl) ->
+                        SheetRow(label, if (vl.first.isNotBlank()) vl.first + " ‹" else "‹", focusRequester = if (i == 0) tabFocus else null, rememberClick = false) { vl.second() }
                     }
                 }
             } else {
@@ -585,28 +581,6 @@ private fun SheetInfo(text: String, danger: Boolean = false) {
 }
 
 @Composable
-private fun SheetTile(icon: String, label: String, value: String, modifier: Modifier, focusRequester: FocusRequester?, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(16.dp)
-    Column(
-        modifier.heightIn(min = 96.dp)
-            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .onFocusChanged { focused = it.isFocused }
-            .clip(shape)
-            .background(if (focused) Color(0xFF2A3355) else Color(0x12FFFFFF))
-            .then(if (focused) Modifier.border(2.dp, Color.White, shape) else Modifier)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
-    ) {
-        Text(icon, fontSize = 24.sp, color = Color.White)
-        Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
-        if (value.isNotBlank()) Text(value, fontSize = 12.sp, color = Accent, maxLines = 1)
-    }
-}
-
-@Composable
 private fun SheetRow(
     label: String,
     value: String = "",
@@ -631,11 +605,11 @@ private fun SheetRow(
             .background(
                 when {
                     selected -> AccentFill
-                    focused -> Color(0xFF2A3355)
+                    focused -> Color(0xFFEAF7FF)
                     else -> Color.Transparent
                 }
             )
-            .then(if (focused) Modifier.border(2.dp, Color.White, shape) else Modifier.drawBehind { drawLine(Color(0x1FFFFFFF), Offset(12.dp.toPx(), size.height), Offset(size.width - 12.dp.toPx(), size.height), 1.dp.toPx()) })
+            .then(if (focused) Modifier else Modifier.drawBehind { drawLine(Color(0x1FFFFFFF), Offset(12.dp.toPx(), size.height), Offset(size.width - 12.dp.toPx(), size.height), 1.dp.toPx()) })
             .clickable(enabled = enabled) { if (rememberClick) rf?.onClicked(label); onClick() }
             .padding(horizontal = 14.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -647,16 +621,17 @@ private fun SheetRow(
                 color = when {
                     !enabled -> Color(0x66FFFFFF)
                     selected -> OnAccent
+                    focused -> Color(0xFF06121F)
                     else -> Color.White
                 }
             )
-            if (!detail.isNullOrBlank()) Text(detail, fontSize = 12.sp, color = TextSecondary, maxLines = 2)
+            if (!detail.isNullOrBlank()) Text(detail, fontSize = 12.sp, color = if (focused && !selected) Color(0xFF3B4C5E) else TextSecondary, maxLines = 2)
         }
         if (value.isNotEmpty()) {
             Spacer(Modifier.width(8.dp))
             Text(
                 value, fontSize = 12.sp, maxLines = 1, fontWeight = FontWeight.Bold,
-                color = if (selected) OnAccent else Accent
+                color = when { selected -> OnAccent; focused -> Color(0xFF0F766E); else -> Accent }
             )
         }
     }
