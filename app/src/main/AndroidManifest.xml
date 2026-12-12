@@ -53,7 +53,7 @@
 
         <receiver android:name=".InstallResultReceiver" android:exported="false" />
 
-        <receiver android:name=".NabdWidget" android:exported="true" android:label="jolo">
+        <receiver android:name=".NabdWidget" android:exported="true" android:label="Trova">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
