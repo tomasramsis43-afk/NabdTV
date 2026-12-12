@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">jolo</string>
+    <string name="app_name">Trova</string>
 
     <!-- Detail screen (movies and series) — default language is Arabic -->
     <string name="detail_back">رجوع</string>
@@ -234,13 +234,13 @@
     <string name="a_007e9376">حلقات جديدة</string>
     <string name="a_8d8f4720">حلقة جديدة متاحة الآن</string>
     <string name="a_fb56732c">التحديثات</string>
-    <string name="a_a2b12612">اسمح لـ jolo بالتثبيت من الإعدادات لتفعيل التحديث التلقائي</string>
+    <string name="a_a2b12612">اسمح لـ Trova بالتثبيت من الإعدادات لتفعيل التحديث التلقائي</string>
     <string name="a_96ad1eb5">تحديث جاهز للتثبيت</string>
     <string name="a_20ff208f">اضغط للتأكيد</string>
     <string name="a_522e8c2f">تعذّر التحديث</string>
     <string name="a_2d8b14ae">حاول مرة أخرى من الإعدادات</string>
-    <string name="a_690bdaaa">تم تحديث jolo</string>
-    <string name="a_589c88a1">jolo · قيد التشغيل</string>
+    <string name="a_690bdaaa">تم تحديث Trova</string>
+    <string name="a_589c88a1">Trova · قيد التشغيل</string>
     <string name="a_65278c12">التسجيل والتذكير</string>
     <string name="a_1501fee6">جارٍ التسجيل...</string>
     <string name="a_567fd777">سماوي</string>
@@ -506,7 +506,7 @@
     <string name="a_0196884e">مشاركة</string>
     <string name="a_3e85e97c">عرض السطور الأخيرة</string>
     <string name="a_a5967ab8">مسح السجل</string>
-    <string name="a_7d63544b">عن jolo</string>
+    <string name="a_7d63544b">عن Trova</string>
     <string name="a_1afc009b">مشغّل IPTV يعمل بالكامل على الجهاز: قنوات مباشرة، أفلام، مسلسلات، دليل برامج، تسجيل، وملفات شخصية. لا يمر أي محتوى عبر سيرفر وسيط.</string>
     <string name="a_8edfd265">زمن استجابة منخفض</string>
     <string name="a_1433812e">بدء سريع وتنقّل فوري — مناسب للشبكات الثابتة</string>
@@ -740,8 +740,8 @@
     <string name="next_ep_today">تنزل اليوم</string>
     <string name="next_ep_tomorrow">تنزل غداً</string>
     <string name="next_ep_out_now">نزلت الآن</string>
-    <string name="x_about_disclaimer">jolo مشغّل وسائط فقط؛ لا يوفّر ولا يستضيف ولا يبيع أي قنوات أو أفلام أو مسلسلات. المحتوى يأتي من المزوّد الذي تضيفه أنت، وأنت المسؤول عن امتلاك حق مشاهدته.</string>
-    <string name="x_about_privacy">بياناتك (بيانات الدخول والمفضلة وسجل المشاهدة) تُحفظ على جهازك فقط، وبيانات الدخول مشفّرة. لا يوجد حساب لـ jolo. التطبيق يتصل مباشرةً بمزوّدك وبخدمات الأفلام (TMDB وTVmaze وAniList وغيرها) وTrakt وOpenSubtitles عند تفعيلها. مرة عند أول تشغيل ومرة كل أسبوع يرسل التطبيق عدّاً مجهولاً واحداً (بدون أي معرّف أو معلومات عن الجهاز) ليعرف المطوّر كم جهازاً يستخدمه، ويمكن إيقافه من الإعدادات. تقارير الأعطال لا تُرسل إلا إذا أدخلت عنوان Sentry بنفسك. التفاصيل الكاملة في PRIVACY.md على صفحة المشروع في GitHub.</string>
+    <string name="x_about_disclaimer">Trova مشغّل وسائط فقط؛ لا يوفّر ولا يستضيف ولا يبيع أي قنوات أو أفلام أو مسلسلات. المحتوى يأتي من المزوّد الذي تضيفه أنت، وأنت المسؤول عن امتلاك حق مشاهدته.</string>
+    <string name="x_about_privacy">بياناتك (بيانات الدخول والمفضلة وسجل المشاهدة) تُحفظ على جهازك فقط، وبيانات الدخول مشفّرة. لا يوجد حساب لـ Trova. التطبيق يتصل مباشرةً بمزوّدك وبخدمات الأفلام (TMDB وTVmaze وAniList وغيرها) وTrakt وOpenSubtitles عند تفعيلها. مرة عند أول تشغيل ومرة كل أسبوع يرسل التطبيق عدّاً مجهولاً واحداً (بدون أي معرّف أو معلومات عن الجهاز) ليعرف المطوّر كم جهازاً يستخدمه، ويمكن إيقافه من الإعدادات. تقارير الأعطال لا تُرسل إلا إذا أدخلت عنوان Sentry بنفسك. التفاصيل الكاملة في PRIVACY.md على صفحة المشروع في GitHub.</string>
     <string name="x_about_tmdb">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="upcoming_movies">قريباً · أفلام</string>
     <string name="upcoming_series">قريباً · مسلسلات</string>
@@ -852,8 +852,8 @@
     <string name="night_audio">الوضع الليلي للصوت</string>
     <string name="night_audio_off">الوضع الليلي متوقف</string>
     <string name="night_audio_hint">يخفض الأصوات العالية ويرفع الحوار الهادئ</string>
-    <string name="home_channel">صفوف jolo على الشاشة الرئيسية</string>
-    <string name="home_channel_name">jolo · المفضلة</string>
+    <string name="home_channel">صفوف Trova على الشاشة الرئيسية</string>
+    <string name="home_channel_name">Trova · المفضلة</string>
     <string name="home_channel_until">الآن: %1$s · حتى %2$s</string>
     <string name="afr_switched">الشاشة: %1$s Hz</string>
     <string name="home_status_label">حالة الصف</string>
@@ -865,14 +865,14 @@
     <string name="home_status_off">متوقف</string>
     <string name="home_status_err">خطأ: %1$s</string>
     <string name="home_status_none">لسه ما اتعملش. اضغط للتحديث</string>
-    <string name="home_status_note">لو الحالة "ظاهر" والصف مش موجود، يبقى الشاشة الرئيسية (زي Google TV) مش بتعرض صفوف التطبيقات. في Android TV العادي: آخر الشاشة الرئيسية ← تخصيص القنوات ← jolo</string>
+    <string name="home_status_note">لو الحالة "ظاهر" والصف مش موجود، يبقى الشاشة الرئيسية (زي Google TV) مش بتعرض صفوف التطبيقات. في Android TV العادي: آخر الشاشة الرئيسية ← تخصيص القنوات ← Trova</string>
     <string name="live_reconnecting">بيعيد الاتصال بالقناة…</string>
     <string name="cap_fav_add">للمفضلة</string>
     <string name="cap_fav_remove">في المفضلة</string>
     <string name="cap_fav_added">اتضافت للمفضلة</string>
     <string name="cap_fav_removed">اتشالت من المفضلة</string>
-    <string name="home_row_movies">jolo · أفلام جديدة</string>
-    <string name="home_row_series">jolo · مسلسلات جديدة</string>
+    <string name="home_row_movies">Trova · أفلام جديدة</string>
+    <string name="home_row_series">Trova · مسلسلات جديدة</string>
     <string name="home_row_added">أضيف %1$s</string>
     <string name="home_status_empty_vod">مفيش عناوين تتعرض</string>
     <string name="x_st_decoder">\nمفكك الفيديو: %1$s (%2$s)</string>
@@ -883,7 +883,7 @@
     <string name="ts_read_detail">جرّب «قياسية» لو الصورة بتقطع والصور المفقودة كتير</string>
     <string name="nav_more">المزيد</string>
     <string name="nav_reload">تحديث القوائم</string>
-    <string name="accent_brand">تركواز jolo</string>
+    <string name="accent_brand">تركواز</string>
     <string name="live_now_badge">مباشر</string>
     <string name="live_now_left">الآن · باقي %1$d دقيقة</string>
     <string name="live_no_guide">مفيش دليل برامج للقناة دي</string>

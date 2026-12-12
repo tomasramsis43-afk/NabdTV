@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">jolo</string>
+    <string name="app_name">Trova</string>
 
     <!-- Detail screen (movies and series) -->
     <string name="detail_back">Back</string>
@@ -234,13 +234,13 @@
     <string name="a_007e9376">New episodes</string>
     <string name="a_8d8f4720">A new episode is available now</string>
     <string name="a_fb56732c">Updates</string>
-    <string name="a_a2b12612">Allow jolo to install from Settings to enable automatic updates</string>
+    <string name="a_a2b12612">Allow Trova to install from Settings to enable automatic updates</string>
     <string name="a_96ad1eb5">Update ready to install</string>
     <string name="a_20ff208f">Tap to confirm</string>
     <string name="a_522e8c2f">Update failed</string>
     <string name="a_2d8b14ae">Try again from Settings</string>
-    <string name="a_690bdaaa">jolo was updated</string>
-    <string name="a_589c88a1">jolo · running</string>
+    <string name="a_690bdaaa">Trova was updated</string>
+    <string name="a_589c88a1">Trova · running</string>
     <string name="a_65278c12">Recording and reminders</string>
     <string name="a_1501fee6">Recording...</string>
     <string name="a_567fd777">Cyan</string>
@@ -506,7 +506,7 @@
     <string name="a_0196884e">Share</string>
     <string name="a_3e85e97c">Show the last lines</string>
     <string name="a_a5967ab8">Clear the log</string>
-    <string name="a_7d63544b">About jolo</string>
+    <string name="a_7d63544b">About Trova</string>
     <string name="a_1afc009b">An IPTV player that runs entirely on your device: live channels, movies, series, programme guide, recording and profiles. No content passes through an intermediary server.</string>
     <string name="a_8edfd265">Low latency</string>
     <string name="a_1433812e">Fast start and instant zapping — good for stable networks</string>
@@ -740,8 +740,8 @@
     <string name="next_ep_today">Airs today</string>
     <string name="next_ep_tomorrow">Airs tomorrow</string>
     <string name="next_ep_out_now">Out now</string>
-    <string name="x_about_disclaimer">jolo is a media player only. It does not provide, host or sell any channels, movies or series. All content comes from the provider you add yourself, and you are responsible for having the right to watch it.</string>
-    <string name="x_about_privacy">Your data (login details, favourites, watch history) stays on your device only, and login details are encrypted. There is no jolo account. The app talks directly to your provider, to metadata services (TMDB, TVmaze, AniList and others), and to Trakt and OpenSubtitles when you turn them on. Once on first run and once a week the app sends one anonymous count (no identifier, no device details) so the developer can see how many devices use it; you can turn it off in Settings. Crash reports are sent only if you enter a Sentry address yourself. Full details are in PRIVACY.md on the project GitHub page.</string>
+    <string name="x_about_disclaimer">Trova is a media player only. It does not provide, host or sell any channels, movies or series. All content comes from the provider you add yourself, and you are responsible for having the right to watch it.</string>
+    <string name="x_about_privacy">Your data (login details, favourites, watch history) stays on your device only, and login details are encrypted. There is no Trova account. The app talks directly to your provider, to metadata services (TMDB, TVmaze, AniList and others), and to Trakt and OpenSubtitles when you turn them on. Once on first run and once a week the app sends one anonymous count (no identifier, no device details) so the developer can see how many devices use it; you can turn it off in Settings. Crash reports are sent only if you enter a Sentry address yourself. Full details are in PRIVACY.md on the project GitHub page.</string>
     <string name="x_about_tmdb">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="upcoming_movies">Coming soon · Movies</string>
     <string name="upcoming_series">Coming soon · Series</string>
@@ -852,8 +852,8 @@
     <string name="night_audio">Night mode (even volume)</string>
     <string name="night_audio_off">Night mode off</string>
     <string name="night_audio_hint">Turns loud scenes down and quiet dialogue up</string>
-    <string name="home_channel">jolo rows on the TV home screen</string>
-    <string name="home_channel_name">jolo · Favourites</string>
+    <string name="home_channel">Trova rows on the TV home screen</string>
+    <string name="home_channel_name">Trova · Favourites</string>
     <string name="home_channel_until">Now: %1$s · until %2$s</string>
     <string name="afr_switched">Display: %1$s Hz</string>
     <string name="home_status_label">Row status</string>
@@ -865,14 +865,14 @@
     <string name="home_status_off">Off</string>
     <string name="home_status_err">Error: %1$s</string>
     <string name="home_status_none">Not created yet. Tap to refresh</string>
-    <string name="home_status_note">If the status says "Shown" but there is no row, the home screen (e.g. Google TV) does not show app rows. On classic Android TV: bottom of the home screen → Customize channels → jolo</string>
+    <string name="home_status_note">If the status says "Shown" but there is no row, the home screen (e.g. Google TV) does not show app rows. On classic Android TV: bottom of the home screen → Customize channels → Trova</string>
     <string name="live_reconnecting">Reconnecting to the channel…</string>
     <string name="cap_fav_add">Favourite</string>
     <string name="cap_fav_remove">Favourited</string>
     <string name="cap_fav_added">Added to favourites</string>
     <string name="cap_fav_removed">Removed from favourites</string>
-    <string name="home_row_movies">jolo · New movies</string>
-    <string name="home_row_series">jolo · New series</string>
+    <string name="home_row_movies">Trova · New movies</string>
+    <string name="home_row_series">Trova · New series</string>
     <string name="home_row_added">Added %1$s</string>
     <string name="home_status_empty_vod">No titles to show</string>
     <string name="x_st_decoder">\nVideo decoder: %1$s (%2$s)</string>
@@ -883,7 +883,7 @@
     <string name="ts_read_detail">Try Standard if the picture stutters and many frames are dropped</string>
     <string name="nav_more">More</string>
     <string name="nav_reload">Reload lists</string>
-    <string name="accent_brand">jolo teal</string>
+    <string name="accent_brand">Teal</string>
     <string name="live_now_badge">LIVE</string>
     <string name="live_now_left">Now · %1$d min left</string>
     <string name="live_no_guide">No programme guide for this channel</string>

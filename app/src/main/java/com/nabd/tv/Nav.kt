@@ -126,7 +126,7 @@ private fun BrandMark(d: Device, compact: Boolean, onArt: Boolean) {
         )
         if (!compact || d.tv) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("jolo", fontSize = if (d.tv) 20.sp else 18.sp, fontWeight = FontWeight.Bold, color = if (onArt) Color.White else Ink)
+                Text("Trova", fontSize = if (d.tv) 20.sp else 18.sp, fontWeight = FontWeight.Bold, color = if (onArt) Color.White else Ink)
             }
         }
     }
