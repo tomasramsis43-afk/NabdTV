@@ -571,6 +571,10 @@ private fun BrowseTab(vm: AppViewModel, d: Device) {
         else -> emptyList()
     }
     val showCont = vm.group == GROUP_CONT && vm.tab != Tab.Live
+    // Live on TV / wide screens: a TV-guide list (number, logo, now + progress) and a side panel for the channel under the remote.
+    val liveList = !poster && (d.tv || d.twoPane)
+    var liveFocus by remember(vm.tab, vm.group) { mutableStateOf<Channel?>(null) }
+    val livePane = liveList && d.twoPane && (d.tv || d.widthDp >= 900)
 
     @Composable
     fun Grid(modifier: Modifier) {
@@ -590,6 +594,15 @@ private fun BrowseTab(vm: AppViewModel, d: Device) {
         if (items.isEmpty()) {
             if (vm.query.isNotBlank()) EmptyState(tr(R.string.no_results_for, vm.query.trim()), tr(R.string.empty_clear_search) to { vm.query = "" })
             else EmptyState(tr(R.string.no_results), tr(R.string.empty_refresh) to { vm.refresh() })
+            return
+        }
+        if (liveList) {
+            LazyColumn(
+                state = vm.listState("live:" + vm.group), modifier = modifier,
+                verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(start = 2.dp, end = 2.dp, top = 4.dp, bottom = 24.dp)
+            ) {
+                items(items, key = { it.url + it.id }) { ch -> LiveRow(vm, ch, onFocused = { liveFocus = it }) }
+            }
             return
         }
         val gridState = vm.gridState(vm.tab.name + "|" + vm.group)
@@ -622,6 +635,10 @@ private fun BrowseTab(vm: AppViewModel, d: Device) {
             Column(Modifier.weight(1f)) {
                 Text(tr(R.string.items_count, if (showCont) cont.size else items.size), color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 4.dp))
                 Grid(Modifier.weight(1f))
+            }
+            if (livePane) {
+                Spacer(Modifier.width(d.gap + 6.dp))
+                LiveInfoPane(vm, liveFocus ?: items.firstOrNull(), Modifier.width(if (d.tv) 300.dp else 280.dp).fillMaxHeight().padding(bottom = 16.dp))
             }
         }
     } else {
